@@ -30,6 +30,8 @@ def write_to_csv(dataset, output_path):
 def write_to_json(dataset, output_path):
     print("writing dataset to JSON...")
     if dataset:
+        if ".." in str(output_path):
+            raise Exception("Invalid file path")
         with open(output_path, "w") as f:
             json.dump(dataset, f, indent=4)
         status = f"Dataset written to: {output_path}"
@@ -43,6 +45,8 @@ def load_json_file(file_path):
     Loads a JSON file and returns its content as a Python object.
     """
     try:
+        if ".." in str(file_path):
+            raise Exception("Invalid file path")
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
         return data

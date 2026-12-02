@@ -49,7 +49,7 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | --- | --- | --- | --- | --- |
 | Language / runtime | Python | 3.12.15 | CONFIRMED | `pyproject.toml`, design §12 |
 | Application framework | Django 5.2 LTS, server-rendered, no build step | 5.2.18 | CONFIRMED | design §7, AD-11 |
-| Scoring | `tools/assess_helpers.py` on pandas and numpy | pandas 2.3.1, numpy 2.3.2 | CONFIRMED | ADR-0005, `poetry.lock` |
+| Scoring | `tools/assess_helpers.py` on pandas and numpy | pandas 2.3.1, numpy 2.5.3 | CONFIRMED | ADR-0005, `poetry.lock` |
 | Data layer / ORM | Django ORM, migrations as a release step | 5.2.18, ships with Django | CONFIRMED | design §7, §12 |
 | Database | SQLite at the fixed path `/data/csflite.db`. PostgreSQL through `DATABASE_URL` in Phase 7 (ADR-0011) | SQLite is the build bundled in the Python image. PostgreSQL 18 recorded for Phase 7 | CONFIRMED | design §7, §9 |
 | Database driver | `psycopg` with the binary extra, PostgreSQL only. Phase 7 (ADR-0011) | 3.3.6 | CONFIRMED | AD-11. Not in the Phase 4 image |

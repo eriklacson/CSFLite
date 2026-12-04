@@ -2,7 +2,7 @@
 doc: scope
 scope: fix-scope-citations
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-04
 ---
@@ -10,7 +10,7 @@ date: 2026-12-04
 # Scope fix-scope-citations — Point stale citations at the converted Phase 4 scope
 
 > CHK-0005 #11: three records cite headings of the Phase 4 scope that no longer exist, because plan `scope-template-check` converted the scope to the scope template.
-> Drafted by the agent for the architect to review. The architect sets `status: ready for plan` when it is accepted.
+> Drafted by the agent. Accepted by the architect on 2026-12-04 (`status: ready for plan`).
 
 ## 1. What this scope delivers
 

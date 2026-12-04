@@ -1,7 +1,7 @@
 ---
 plan: fix-scope-citations
 scope_doc: docs/scopes/fix-scope-citations.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

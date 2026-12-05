@@ -1,0 +1,3 @@
+# Approval hash. The plan hash ignores the Status column.
+b949ae12536594119cfe5809877d438336c68d78a8940159c30bc7009f966870  fix-scope-citations.plan.md
+2a20ed9c2ccd33791236785bef94ca5ab169aecea1ea4c179918a6585a9ad557  fix-scope-citations.check.sh

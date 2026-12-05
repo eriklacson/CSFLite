@@ -2,7 +2,7 @@
 doc: scope
 scope: scope-check-followup
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-05
 ---
@@ -10,7 +10,7 @@ date: 2026-12-05
 # Scope scope-check-followup — Fix the three open findings of CHK-0006
 
 > CHK-0006 lists three findings left open after plan `scope-check-fixes`: two tests that pass with their fix removed, and wording that overstates what `scope-check.sh --all` does.
-> Drafted by the agent for the architect to review. The architect sets `status: ready for plan` when it is accepted.
+> Drafted by the agent. Accepted by the architect on 2026-12-05 (`status: ready for plan`).
 
 ## 1. What this scope delivers
 

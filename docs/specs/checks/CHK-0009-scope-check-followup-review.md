@@ -117,4 +117,4 @@ CHK-0006 #1, #2 and #3 are marked `Fixed` in that record.
 
 Open items at release: none. #2 and #3 are jig lessons, tracked in eriklacson/jig#6.
 
-**Approved for release by:** ________________ **Date:** ____________
+**Approved for release by:** the architect **Date:** 2026-12-05

@@ -10,7 +10,7 @@ date: 2026-11-28
 # Scope phase4-web-interface — Phase 4 Web Interface
 
 > **Source:** `docs/specs/csflite-spec-brief.md` §12, read against §2, §6, §7, §9, §10, §11.
-> **Full design:** `docs/specs/design/phase-4-web-interface.md` — stack, data model, routes, container, retirement sequence.
+> **Full design:** `docs/specs/phase-4/phase-4-web-interface.md` — stack, data model, routes, container, retirement sequence.
 > **Scope change:** [ADR-0011](../adr/ADR-0011-phase4-ships-container-only.md) — Phase 4 ships the container only. Hosted profiles move to Phase 7.
 > **Status:** Scoped, not built.
 >

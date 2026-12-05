@@ -24,7 +24,7 @@ alongside it.
 `assess_helpers.py` carries over unchanged, verified by diff. Web output must be byte-identical to
 the golden recordings in `tests/fixtures/golden/` before the CLI is deleted.
 
-Full design: `docs/specs/design/phase-4-web-interface.md`.
+Full design: `docs/specs/phase-4/phase-4-web-interface.md`.
 
 ## Consequences
 

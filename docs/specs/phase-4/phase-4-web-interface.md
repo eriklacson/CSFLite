@@ -4,7 +4,7 @@
 **Supersedes on completion:** spec brief §2, the §3 Path Configuration contract, §4, §5, §6, §7
 **Binding:** No. The spec brief (`docs/specs/csflite-spec-brief.md`) is the contract-binding document. This design records intent for work not yet done.
 
-**UX source:** `docs/specs/design/ux/` — a Claude Design prototype and wireframes. The prototype defines the flow and screens in §6. Where it disagrees with the interface contracts, §16 records which one wins.
+**UX source:** `docs/specs/phase-4/ux/` — a Claude Design prototype and wireframes. The prototype defines the flow and screens in §6. Where it disagrees with the interface contracts, §16 records which one wins.
 
 This document owns only what does not exist yet: stack, data model, configuration, deployment, container, routes, and the retirement sequence. It does not restate the interface contracts, the 25 subcategories, or the scoring rules. Those live in the spec brief and are cited from here.
 
@@ -12,11 +12,7 @@ This document owns only what does not exist yet: stack, data model, configuratio
 
 ## 1. Purpose
 
-Replace the CSFLite CLI with a containerised web application. After Phase 4 the tool is not operable from a terminal.
-
-The application ships as a container image. The operator runs it on their own machine or in their own cloud account. CSFLite is not offered as a hosted service.
-
-Phase 4 ships one container image and the local profile (§11). Network runs are supported, not provisioned: an operator may run the container on a network or in a cloud account they control, behind their own TLS proxy, with no template from CSFLite. Hosted profiles move to Phase 7 ([ADR-0011](../adr/ADR-0011-phase4-ships-container-only.md)).
+Replace the CSFLite CLI with a containerised web application that the operator runs themselves. Purpose and system context: `docs/specs/architecture.md` §1, §2 and AD-2. What Phase 4 delivers, including local and network runs: scope §1 (`web-interface-scope.md`).
 
 ---
 
@@ -36,26 +32,20 @@ The scoring layer is not rewritten, re-implemented, or wrapped in a service. A v
 
 ## 3. Non-goals
 
-Explicitly not built in Phase 4:
+Multi-user accounts, roles, organizations, tenancy, a public or third-party API, a JavaScript framework or build step, and hosted deployment profiles are not built in Phase 4. See scope §5 (NG-2, NG-3, NG-5, NG-6).
 
-- Multi-user accounts, roles, organizations, tenancy
-- A public or third-party API
+Also not built:
+
 - Background jobs, task queues, Redis, Celery
-- Horizontal scaling, autoscaling, scale-to-zero
-- A JavaScript framework or any build step
-- Hosted deployment profiles of any provider, object storage, and Postgres. Phase 7 (ADR-0011)
+- Horizontal scaling, autoscaling, scale-to-zero (`docs/specs/architecture.md` AD-3)
 
 ---
 
 ## 4. What "cloud-native" means here
 
-It means portable and operable. It does not mean elastic.
+It means portable and operable. It does not mean elastic. The reasons are in `docs/specs/architecture.md` AD-3 and [ADR-0006](../adr/ADR-0006-self-hosted-container-delivery.md).
 
 **Adopted:** config from environment, state outside the process, logs to stdout, disposable containers, health endpoint, migrations as an explicit release step, no provider-specific code.
-
-**Deliberately rejected:** scale-to-zero and autoscaling. pandas costs roughly a second of import time, which a cold start pays on every request. The application runs always-on with a single worker process. There is no load to scale for — one operator, a 25-question form.
-
-This is recorded so that a later contributor does not "fix" the application into a serverless deployment and regress its latency.
 
 ---
 
@@ -99,7 +89,7 @@ generate_governance_assessement([{csf_subcategory_id, response, notes}], lookup)
 
 ## 6. User flow and screens
 
-Source: `docs/specs/design/ux/`. `CSFLite Assessment.dc.html` is the interactive prototype; `Wireframes.dc.html` holds the three structural options that preceded it.
+Source: `docs/specs/phase-4/ux/`. `CSFLite Assessment.dc.html` is the interactive prototype; `Wireframes.dc.html` holds the three structural options that preceded it.
 
 Three steps: **Scope → Questionnaire → Results.**
 
@@ -137,18 +127,13 @@ Phase 4 follows the prototype. The admin/organization split stays a non-goal und
 
 ## 7. Stack
 
-| Concern | Choice | Rationale |
-|---|---|---|
-| Framework | Django | ORM, migrations, sessions, CSRF, file handling, forms in one dependency |
-| Rendering | Server-rendered templates | No build step, no `node_modules` in the image |
-| Interactivity | htmx, if needed | One script tag; not adopted until a page needs it |
-| Database | SQLite at the fixed path `/data/csflite.db` | No setting. Postgres and `DATABASE_URL` arrive in Phase 7 (ADR-0011) |
-| File storage | Django `STORAGES` | `FileSystemStorage` under `CSFLITE_MEDIA_ROOT`. Object storage through `django-storages` arrives in Phase 7 (ADR-0011) |
-| Static files | WhiteNoise | Removes the need for a CDN or a second service |
-| Server | Gunicorn | Handles SIGTERM correctly, which disposability requires |
-| Scoring | `tools/assess_helpers.py` | Unchanged |
+Components and versions: `docs/specs/architecture.md` §3 and AD-9. Why each was chosen:
 
-Django is chosen because the portability seam this design needs is its default. `DATABASES` and `STORAGES` are the two seams that will carry the application from a laptop to a hosted profile without an application code change. Phase 4 uses one backend for each, SQLite and the filesystem. The second backend for each arrives in Phase 7 (ADR-0011). Building the same seam over FastAPI would mean owning it.
+- **Django:** ORM, migrations, sessions, CSRF, file handling and forms in one dependency. `DATABASES` and `STORAGES` are the two seams that will carry the application to a hosted profile without an application code change. Building the same seams over FastAPI would mean owning them.
+- **Server-rendered templates:** no build step, no `node_modules` in the image.
+- **htmx:** one script tag, not adopted until a page needs it.
+- **WhiteNoise:** removes the need for a CDN or a second service.
+- **Gunicorn:** handles SIGTERM correctly, which disposability requires.
 
 ---
 
@@ -313,7 +298,7 @@ GCP and Azure each add a dependency to the image beyond what DigitalOcean and AW
 
 ## 12. Container
 
-- Multi-stage build on `python:3.12-slim`
+- Multi-stage build on `python:3.12.15-slim`
 - Poetry exports to requirements in the build stage; Poetry is absent from the runtime layer
 - Runs as a non-root user
 - `data/csf_lookup.csv` is copied into the runtime image at `/app/data/csf_lookup.csv`. The local profile does not bind-mount it, so reweighting a subcategory means rebuilding the image. This keeps `lookup_digest` (§8) tied to a file that shipped with a known image
@@ -451,4 +436,4 @@ Decision: option 1 for Phase 4, and option 2 in Phase 5. The supplements are not
 
 ---
 
-*Last updated: 2026-11-22*
+*Last updated: 2026-12-05*

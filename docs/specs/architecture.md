@@ -4,7 +4,7 @@ mode: build
 system: CSFLite
 version: 0.1
 date: 2026-10-24
-source: docs/specs/design/phase-4-web-interface.md
+source: docs/specs/phase-4/phase-4-web-interface.md
 ---
 
 # Architecture — CSFLite

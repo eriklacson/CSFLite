@@ -33,7 +33,7 @@ ADR-0009 and `schema.md` put some of these in the Phase 4 tables. That conflict 
 
 **Precedence.** The spec brief is the contract-binding document (`architecture.md` header, design header). Scope says the brief wins where the two disagree. The brief itself says `docs/assessment_philosophy.md` wins methodology conflicts. That file was not reviewed (G-6). The sources set no order among the rest. Where they disagree, the rule says which source it follows, and the conflict is recorded in `standards-gaps.md`.
 
-**Short names.** *arch* = `docs/specs/architecture.md`. *schema* = `docs/specs/schema.md`. *design* = `docs/specs/design/phase-4-web-interface.md`. *brief* = `docs/specs/csflite-spec-brief.md`. *scope* = `docs/specs/phase-4/web-interface-scope.md`. *G-n* = a gap in `standards-gaps.md`.
+**Short names.** *arch* = `docs/specs/architecture.md`. *schema* = `docs/specs/schema.md`. *design* = `docs/specs/phase-4/phase-4-web-interface.md`. *brief* = `docs/specs/csflite-spec-brief.md`. *scope* = `docs/specs/phase-4/web-interface-scope.md`. *G-n* = a gap in `standards-gaps.md`.
 
 ---
 

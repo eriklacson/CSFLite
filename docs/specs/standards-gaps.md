@@ -17,7 +17,7 @@ stack_ref: docs/specs/architecture.md §3
 
 Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Affects" refer to `standards.md`.
 
-**Short names.** *arch* = `docs/specs/architecture.md`. *schema* = `docs/specs/schema.md`. *design* = `docs/specs/design/phase-4-web-interface.md`. *brief* = `docs/specs/csflite-spec-brief.md`. *scope* = `docs/specs/phase-4/web-interface-scope.md`.
+**Short names.** *arch* = `docs/specs/architecture.md`. *schema* = `docs/specs/schema.md`. *design* = `docs/specs/phase-4/phase-4-web-interface.md`. *brief* = `docs/specs/csflite-spec-brief.md`. *scope* = `docs/specs/phase-4/web-interface-scope.md`.
 
 ---
 
@@ -28,7 +28,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | G-1 | CONFLICT | Tenancy timing. The architect directed that tenancy is a later phase. Design §3 and scope agree: organizations and tenancy are out of Phase 4. ADR-0009 and schema still put `organization_id`, composite foreign keys, a seeded Organization row and `current_organization(request)` into the Phase 4 tables. ADR-0009, `AGENTS.md` and arch TB-2 agree there are no tenants in Phase 4. The disagreement is only about the tenant-ready columns and the Organization row | ADR-0009. schema §1 to §4, §6. scope §5 NG-2. design §3 | Writes no tenancy rules. Data model rules cover Assessment, Response, Evidence and Result only. ADR-0009 and schema need amending, or the direction needs revisiting | Architect | Scope, §2 Data model, INV-12 |
 | G-2 | CONFLICT | Evidence storage path. Design: `<assessment id>/<random name>.<ext>`. Schema: `org/<organization_id>/<random>`, with no extension shown. The `org/` prefix is a tenancy feature (G-1) | design §8. schema M-4. ADR-0009 | INV-12 requires only a random name and no original filename. The path prefix and the extension are not decided | Architect | INV-12 |
 | G-3 | CONFLICT | Results per assessment. Scope says "an immutable result snapshot per assessment", which reads as one. Schema and ADR-0009 say an assessment can have many, and the latest is current. Design §8 says only "Immutable snapshot", with no count | scope §4 D-4. schema M-5. ADR-0009. design §8 | Follows schema | Architect | INV-8 |
-| G-4 | CONFLICT | Base image tag. Design: `python:3.12-slim`. AD-11 and arch §3: `python:3.12.15-slim`, pinned to a patch | design §12. arch §3, AD-11 | Follows AD-11 | Architect | CO-12 |
+| G-4 | CONFLICT | Base image tag. The design said `python:3.12-slim`. AD-11 and arch §3 say `python:3.12.15-slim`, pinned to a patch | design §12. arch §3, AD-11 | RESOLVED 2026-12-05. The design now says `python:3.12.15-slim` | Architect | CO-12 |
 | G-5 | CONFLICT | The brief contradicts itself on path configuration. Its §3 Path Configuration contract says it is retired in Phase 4 and replaced by the design §9 environment variables. Its §3 Design Rules and §5 Boundary Rules still say paths resolve only through `path_config.json`, and §12 says those are rewritten only once Phase 4 ships. It is unclear which applies to web code built before then | brief §3, §5, §12. design §9, §15 | Follows design §9 for web code. The `path_config.json` rule stays in force for CLI code | Architect | CO-8 |
 | G-23 | CONFLICT | Changing a subcategory. Brief §8 (binding) says a change needs `csf_lookup.csv` "and the corresponding governance template row". ADR-0004 and design §8 say the template is regenerated once and then frozen | brief §8. ADR-0004. design §8 | CO-15 follows ADR-0004 | Architect | CO-15 |
 | G-24 | CONFLICT | AD-11 relies on `poetry.lock` for exact versions. `.gitignore` lists `poetry.lock`. The file is tracked, so the pin holds today. If it is deleted and regenerated, git ignores the new file | arch AD-11. `.gitignore` | CO-12 notes it | Architect | CO-12 |
@@ -113,7 +113,7 @@ These are recorded in the sources already. They are listed here only for the sta
 |---|---|
 | `docs/assessment_philosophy.md` | Claims precedence over all docs (G-6) |
 | `docs/specs/checks/CHK-0001` to `CHK-0004` | Cited by ADR-0003, ADR-0007 and design §16. Their findings were taken as summarized there |
-| `docs/specs/design/ux/` | Prototype and wireframes. No engineering rules |
+| `docs/specs/phase-4/ux/` | Prototype and wireframes. No engineering rules |
 
 ---
 
@@ -129,3 +129,4 @@ These are recorded in the sources already. They are listed here only for the sta
 | Proposed rules in `standards.md` that rest on a gap | 0. All 5 rules and 2 clauses were approved 2026-10-24 (CO-8, INV-19, INV-20, two in §4, clauses in INV-17 and INV-18) |
 | Gaps resolved by that approval | 2 (G-13, G-14). G-20 in part |
 | Gaps resolved by ADR-0011 | 1 (G-25) |
+| Gaps resolved by aligning the design | 1 (G-4) |

@@ -34,7 +34,7 @@ Replace the CSFLite CLI with a web application that ships as one container image
 6. **Root `templates/` folder.** Left as it is. Django's HTML templates live under `csflite/assessments/templates/assessments/`.
 7. **pytest and Django.** `pytest-django`, pinned to an exact version, as a test-only dependency. Tests use a test-only settings file with a dummy secret key.
 8. **Authentication.** The design's login: one operator password in public mode, a session, no user table. Local mode has no login.
-9. **Logout.** A `/logout` route is added: POST only, public mode only. Treated as part of D-8 (see open item P-2).
+9. **Logout.** A `/logout` route is added: POST only, public mode only. Treated as part of D-8 (decision 21).
 10. **Server.** Gunicorn from step 2.
 11. **CI.** A CI job builds the image and runs the container smoke check on every pull request, from step 2.
 12. **Pages.** Follow the UX prototype's layout (`docs/specs/design/ux/`) with simple hand-written CSS. No framework, no build step.
@@ -46,6 +46,8 @@ Replace the CSFLite CLI with a web application that ships as one container image
 18. **Scope test paths (was P-1).** Pointing SC-1 and SC-2 at `tests/web/` changes where the criteria are checked, not the criteria. No decision record is needed.
 19. **Branch after each merge (was P-4).** The plan stays on `feat/phase4-web-interface`. The branch carries on after each step's pull request is merged.
 20. **CSWP 29 check (INV-27).** An agent builds the CSWP 29 ID list from the official NIST publication, and a test holds `csf_lookup.csv` to it (T-3). The list is a test fixture, not reference data, so `csf_lookup.csv` stays the single reference file (ADR-0004).
+21. **Logout (was P-2).** `/logout` is part of D-8, the public-mode login. No ADR.
+22. **Example folders (was P-3).** Deleting `input/` and `output/` is added to design §15 in T-1. No ADR.
 
 ## Files this plan changes outside code
 
@@ -336,14 +338,7 @@ CSFLite has no ruleset. These are the `docs/specs/standards.md` rows the scope c
 
 Settle these before the check script and gate are written. Each names the task it affects.
 
-**Process**
-
-| ID | Item | Affects |
-|---|---|---|
-| P-2 | `/logout` is treated as part of D-8, so no ADR. Confirm | T-19 |
-| P-3 | Deleting `input/` and `output/` is not in design §15. T-1 adds it there. Confirm no ADR is needed | T-1, T-61 |
-
-**Per step**
+The process questions (P-1 to P-4) are settled. See decisions 18, 19, 21 and 22.
 
 | ID | Item | My recommendation | Affects |
 |---|---|---|---|

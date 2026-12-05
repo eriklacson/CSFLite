@@ -59,5 +59,5 @@ The decision to stop uses only what the scripts report. Anything the agent write
 - `mark-done.sh` reads task dependencies from the plan's "Depends on" column. It understands `T-1`, `T-2, T-3` and `T-2 to T-8`.
 - `scope-check.sh` checks structure, not quality. Whether a criterion can really be checked stays a person's call (P-7).
 - `scope-check.sh --all` checks tracked files only. A new scope is checked once it is staged.
-- `scope-check.sh --all` does not fail on a plan with no valid scope, so CI stays green while a draft waits for one. `approve.sh` is the gate that refuses it.
+- `scope-check.sh --all` does not fail on a plan whose `scope_doc` is not a file, so CI stays green while a draft waits for one. `approve.sh` is the gate that refuses it. It does fail on a `scope_doc` outside the repo, and on a scope that fails the check.
 - An approved plan's hash depends on how `planlib.py` splits table rows. Changing that parsing changes the hashes of plans approved before the change. The escaped-pipe fix (plan `scope-check-fixes`) needed a one-off re-hash of plan `scope-template-check` for this reason.

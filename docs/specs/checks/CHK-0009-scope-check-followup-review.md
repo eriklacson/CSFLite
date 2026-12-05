@@ -16,7 +16,7 @@ Independent review by a second agent during the VERIFY stage, before the PR. Rea
 |---|---|---|
 | 1 | Fixed | `harness/loop/README.md` still said `--all` does not fail on a plan with no valid scope |
 | 2 | Won't Fix | T-1's check fails if re-run after T-2 |
-| 3 | Open | The mutation proof runs only inside T-1 and T-2, not every round |
+| 3 | Won't Fix | The mutation proof runs only inside T-1 and T-2, not every round |
 | 4 | Accepted | The checks diff the whole tree against a fixed base, so they are one-shot |
 | 5 | Accepted | The agent ran `mark-done.sh` after a Ruff failure in T-2 |
 
@@ -54,13 +54,15 @@ T-1's check allows only its own test to differ from the base. T-2 legitimately c
 
 ## 3. The mutation proof runs only inside T-1 and T-2
 
-**Status:** Open
+**Status:** Won't Fix
 
 **Location:** `harness/plans/scope-check-followup/scope-check-followup.gate.yaml`
 
 The gate runs the harness tests, but not the mutation runs. If someone later weakens one of the two tests again, nothing runs the mutation proof to notice.
 
 **Options.** Add a gate entry that runs the mutation part of T-1 and T-2 every round. Or accept that the proof is a one-time check at approval.
+
+**Why it is not fixed here.** The gate and checks are locked by the approval hash, and gate.sh, which would run the gate every round, is not built yet. The architect decided on 2026-12-05 to treat this as a jig lesson, not a CSFLite fix.
 
 **Lesson for jig.** A fix whose proof is a mutation run needs that run in the gate, or the proof lapses. Tracked in eriklacson/jig#6.
 
@@ -113,6 +115,6 @@ Rows the scope covers, compared with the build record `harness/rules.md`:
 
 CHK-0006 #1, #2 and #3 are marked `Fixed` in that record.
 
-Open items at release: #3 (mutation proof not in the gate). #2 and #3 are tracked for jig in eriklacson/jig#6.
+Open items at release: none. #2 and #3 are jig lessons, tracked in eriklacson/jig#6.
 
 **Approved for release by:** ________________ **Date:** ____________

@@ -5,7 +5,7 @@ system: CSFLite
 tenant_field: organization_id
 version: 0.1
 date: 2026-10-24
-source: docs/specs/design/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
+source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
 ---
 
 # Data model — CSFLite

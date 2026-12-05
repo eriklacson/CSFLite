@@ -67,11 +67,11 @@ the Phase 4 web rewrite. A failure there means scoring behaviour changed.
 
 `templates/hipaa-supplement-questionnaire.csv` is a delivered HIPAA crosswalk supplement (exactly 9 questions covering gap domains outside the CSFLite 25; scoped for Business Associates). The full HIPAA deliverable set lives in `docs/hipaa/`: crosswalk, gap analysis template, and executive summary template. Spec source: `docs/specs/csflite-spec-brief.md`.
 
-Both move into the web app in Phase 5 as collected, unscored tracks (`docs/specs/design/phase-4-web-interface.md` §16) — answers persist and export, but no coverage score is computed for them.
+Both move into the web app in Phase 5 as collected, unscored tracks (`docs/specs/phase-4/phase-4-web-interface.md` §16) — answers persist and export, but no coverage score is computed for them.
 
 ### Phase 4 — web interface (in progress)
 
-The CLI in this section is being replaced. Scope: `docs/specs/phase-4/web-interface-scope.md`. Full design: `docs/specs/design/phase-4-web-interface.md`. `assess_helpers.py` carries over unchanged; everything else in this Architecture section is rewritten once Phase 4 ships.
+The CLI in this section is being replaced. Scope: `docs/specs/phase-4/web-interface-scope.md`. Full design: `docs/specs/phase-4/phase-4-web-interface.md`. `assess_helpers.py` carries over unchanged; everything else in this Architecture section is rewritten once Phase 4 ships.
 
 Before changing Phase 4 code, read `docs/specs/standards.md` (the rules) and `docs/specs/standards-gaps.md` (what is not decided yet). Do not invent a rule for an open gap. Raise it with the architect.
 

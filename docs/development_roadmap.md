@@ -82,7 +82,7 @@ Fill questionnaire → governance_check.py → Scored assessment CSV + Heatmap C
 
 **Goal:** Replace the CLI with a web application. After this phase CSFLite is not operable from a terminal.
 
-Solution design: `docs/specs/design/phase-4-web-interface.md`. Locked decisions: `docs/specs/csflite-spec-brief.md` §10 and §12. Scope change: ADR-0011.
+Solution design: `docs/specs/phase-4/phase-4-web-interface.md`. Locked decisions: `docs/specs/csflite-spec-brief.md` §10 and §12. Scope change: ADR-0011.
 
 CSFLite ships as one container image the operator runs themselves. Phase 4 ships the local `docker compose` profile only. Network runs are supported, not provisioned: an operator may run the container on a network or in a cloud account they control, behind their own TLS proxy, with `/data` on a persistent volume. Hosted profiles move to Phase 7.
 

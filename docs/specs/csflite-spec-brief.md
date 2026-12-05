@@ -145,7 +145,7 @@ there is no room to separate the three coverage classes, and the attempt demoted
 
 Centralized file path registry. Produced by framework maintainer, consumed by all CLI tools via `global_helpers.get_paths()`.
 
-Retired in Phase 4: `config/path_config.json` is deleted and this contract is removed, replaced by the environment variables in `docs/specs/design/phase-4-web-interface.md` §9. See §12.
+Retired in Phase 4: `config/path_config.json` is deleted and this contract is removed, replaced by the environment variables in `docs/specs/phase-4/phase-4-web-interface.md` §9. See §12.
 
 | Field | Type | Description |
 |---|---|---|
@@ -261,7 +261,7 @@ CSFLite runs as a local CLI tool on the operator's machine. There is no hosting 
 
 Local-first because the tool is operated by the consultant on their own machine, processing organization data that should not leave the local environment without explicit agreement.
 
-Phase 4 replaces this profile with a container image the operator runs themselves, locally or on a network or cloud account they control. Because the operator owns the infrastructure, organization data still never leaves an environment they control. CSFLite ships only the local profile. Hosted profiles are Phase 7 (ADR-0011). See `docs/specs/design/phase-4-web-interface.md`.
+Phase 4 replaces this profile with a container image the operator runs themselves, locally or on a network or cloud account they control. Because the operator owns the infrastructure, organization data still never leaves an environment they control. CSFLite ships only the local profile. Hosted profiles are Phase 7 (ADR-0011). See `docs/specs/phase-4/phase-4-web-interface.md`.
 
 ---
 
@@ -354,4 +354,4 @@ CSFLite ships as a container image that the operator runs on their own machine o
 
 Phase 4 covers the core 25 only. The SOC 2 and HIPAA supplements arrive in Phase 5 as collected, unscored tracks, so the crosswalk decision in §10 and the boundary in §11 do not move.
 
-**Full design:** `docs/specs/design/phase-4-web-interface.md`. That document owns the stack, data model, configuration, deployment profiles, container, routes, and the CLI retirement sequence. It is superseded by this brief when Phase 4 ships.
+**Full design:** `docs/specs/phase-4/phase-4-web-interface.md`. That document owns the stack, data model, configuration, deployment profiles, container, routes, and the CLI retirement sequence. It is superseded by this brief when Phase 4 ships.

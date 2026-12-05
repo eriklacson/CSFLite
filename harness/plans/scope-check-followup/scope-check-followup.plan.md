@@ -35,7 +35,7 @@ Do the tasks in order. A task starts only when every task it depends on is `done
 
 | ID | Task | Depends on | Check | Round limit | Status |
 |---|---|---|---|---|---|
-| T-1 | Strengthen `test_approve_refuses_template_scope`: set the repo's template status to `ready for plan` first, so only the template refusal can refuse it, and assert the message says "template itself". | — | `bash harness/plans/scope-check-followup/scope-check-followup.check.sh T-1` | 3 | todo |
+| T-1 | Strengthen `test_approve_refuses_template_scope`: set the repo's template status to `ready for plan` first, so only the template refusal can refuse it, and assert the message says "template itself". | — | `bash harness/plans/scope-check-followup/scope-check-followup.check.sh T-1` | 3 | done |
 | T-2 | Strengthen `test_empty_row_id_fails`: give the fixture record a row with an empty first cell, so only the empty-ID check can reject it, and assert the message says "empty Row ID". | T-1 | `bash harness/plans/scope-check-followup/scope-check-followup.check.sh T-2` | 3 | todo |
 | T-3 | Reword the scopes row of `AGENTS.md` and the P-11 row of `harness/rules.md`: `--all` warns only for a plan whose `scope_doc` is not a file, and fails on a scope outside the repo or one that fails the check. | T-2 | `bash harness/plans/scope-check-followup/scope-check-followup.check.sh T-3` | 3 | todo |
 

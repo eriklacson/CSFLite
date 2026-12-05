@@ -281,8 +281,13 @@ def test_approve_accepts_good_scope(repo):
 
 
 def test_approve_refuses_template_scope(repo):
+    # With its status set to ready for plan, only the template refusal can refuse it.
+    template = repo / TEMPLATE
+    text = template.read_text(encoding="utf-8")
+    template.write_text(text.replace("status: draft ", "status: ready for plan ", 1), encoding="utf-8")
     code, out = approve(repo, "tpl-scope", TEMPLATE)
     assert code == 4, out
+    assert "template itself" in out, out
     assert (repo / "harness" / "drafts" / "tpl-scope").exists(), "nothing may move on refusal"
 
 

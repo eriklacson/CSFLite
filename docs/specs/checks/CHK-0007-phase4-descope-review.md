@@ -140,6 +140,6 @@ This plan's scope was the old free-form summary, with no "Rows it covers" table,
 
 Open items at release: #1 (needs the architect's confirmation below), #2, #4, #5, #7, #8, #9.
 
-**T-9 manual acceptance of 2026-11-22 confirmed by:** ________________ **Date:** ____________
+**T-9 manual acceptance of 2026-11-22 confirmed by:** the architect **Date:** 2026-12-05
 
-**Approved for release by:** ________________ **Date:** ____________
+**Approved for release by:** the architect **Date:** 2026-12-05

@@ -114,4 +114,4 @@ Rows the scope covers, compared with the build record `harness/rules.md`:
 
 Open items at release: #1, #2 and #3 for a follow-up plan. #5 to #8 tracked in eriklacson/CSFLite#75.
 
-**Approved for release by:** ________________ **Date:** ____________
+**Approved for release by:** the architect **Date:** 2026-12-05

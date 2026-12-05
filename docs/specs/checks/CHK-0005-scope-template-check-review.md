@@ -149,4 +149,4 @@ This plan had no scope file, by the architect's decision 1 (the last plan approv
 
 Open items at release: #11 (stale citations), tracked in eriklacson/CSFLite#75.
 
-**Approved for release by:** ________________ **Date:** ____________
+**Approved for release by:** the architect **Date:** 2026-12-05

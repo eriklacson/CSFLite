@@ -1,7 +1,7 @@
 ---
 plan: scope-check-followup
 scope_doc: docs/scopes/scope-check-followup.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

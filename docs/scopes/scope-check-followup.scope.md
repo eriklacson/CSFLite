@@ -9,7 +9,7 @@ date: 2026-12-05
 
 # Scope scope-check-followup — Fix the three open findings of CHK-0006
 
-> CHK-0006 (PR #88) lists three findings left open after plan `scope-check-fixes`: two tests that pass with their fix removed, and wording that overstates what `scope-check.sh --all` does.
+> CHK-0006 lists three findings left open after plan `scope-check-fixes`: two tests that pass with their fix removed, and wording that overstates what `scope-check.sh --all` does.
 > Drafted by the agent for the architect to review. The architect sets `status: ready for plan` when it is accepted.
 
 ## 1. What this scope delivers
@@ -52,4 +52,4 @@ Two tests that fail when the code they guard is removed, and docs that say exact
 
 | ID | Item | Why it is still open | What it blocks |
 |---|---|---|---|
-| OI-1 | `CURRENT` will name a plan with an open task | If PR #89 merges first, `CURRENT` is `fix-scope-citations`, whose T-1 stays `todo` (accepted by hand, CHK-0008). `approve.sh` refuses a new plan while `CURRENT` names a plan with open tasks. | Approving this plan |
+| OI-1 | `CURRENT` names a plan with an open task | `CURRENT` is `fix-scope-citations`, whose T-1 stays `todo` (accepted by hand, CHK-0008). `approve.sh` refuses a new plan while `CURRENT` names a plan with open tasks. | Approving this plan |

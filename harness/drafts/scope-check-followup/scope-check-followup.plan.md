@@ -16,8 +16,8 @@ Two tests that fail when the code they guard is removed, and docs that say exact
 
 ## Branch and base commit
 
-- Branch `fix/scope-check-followup`, based on `master`. It cites CHK-0006, which is in PR #88 and not yet on `master`.
-- Checks compare against a fixed base commit, `4fce48b1cb26957058e8a9de279198d2f2cf979e` (`master` when this plan was drafted), not `origin/master` (CHK-0007 #2).
+- Branch `fix/scope-check-followup`, based on `master` after PRs #88 and #89 merged. CHK-0006 is on `master`.
+- Checks compare against a fixed base commit, `3e8bbe3465297e7302feff2eea31c9bec4571261` (`master` after #88 and #89), not `origin/master` (CHK-0007 #2).
 - Repo-wide searches skip this plan's own scope, because the scope quotes the old wording (CHK-0008 #1).
 
 ## How the tests are proved
@@ -71,7 +71,4 @@ See scope §5: the four low findings, any code change, mutation testing in CI, a
 
 ## Open items for the architect
 
-1. **Scope OI-1: approval may be blocked.** If PR #89 merges before this plan is approved, `CURRENT` becomes `fix-scope-citations`, whose T-1 is `todo` (accepted by hand, CHK-0008). `approve.sh` then refuses this plan. Options:
-   - **A.** Approve this plan before #89 merges. On `master` today `CURRENT` is `scope-check-fixes`, all done.
-   - **B.** After #89 merges, empty `harness/plans/CURRENT` by hand as a release step, as planned for jig's `01-loop-scripts`. This is the usual way to close a plan whose task you accepted by hand.
-   - Recommendation: B. It does not depend on merge order, and it is the same release step jig will use.
+1. **Scope OI-1: `CURRENT` blocks approval.** PRs #88 and #89 are merged. `CURRENT` is now `fix-scope-citations`, whose T-1 stays `todo`, because you accepted it by hand (CHK-0008). `approve.sh` refuses a new plan while `CURRENT` names a plan with open tasks. To approve this plan, the person closes `fix-scope-citations` first by emptying `harness/plans/CURRENT`. This is the release step for a plan with a hand-accepted task. `harness/plans/` is locked to the agent, so it is a person's edit, or the agent's on the person's explicit instruction. Emptying `CURRENT` changes no approved plan and no hash.

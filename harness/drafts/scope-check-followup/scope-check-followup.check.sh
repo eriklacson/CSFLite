@@ -12,7 +12,7 @@ import re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 task = sys.argv[1]
-BASE = "4fce48b1cb26957058e8a9de279198d2f2cf979e"
+BASE = "3e8bbe3465297e7302feff2eea31c9bec4571261"
 TESTS = "harness/loop/tests/test_scope_check.py"
 PLANLIB = "harness/loop/planlib.py"
 SCOPE = "docs/scopes/scope-check-followup.scope.md"

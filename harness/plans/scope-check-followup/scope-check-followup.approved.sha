@@ -1,0 +1,3 @@
+# Approval hash. The plan hash ignores the Status column.
+817076923bd2af831a4039b10af8bbc6971e4ed046227479ffad1347915a416d  scope-check-followup.plan.md
+2ee309128cf0655921d67f9daf859ed3716f5ecc323784d2f82585d3408a65ab  scope-check-followup.check.sh

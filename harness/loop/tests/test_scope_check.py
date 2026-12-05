@@ -281,8 +281,13 @@ def test_approve_accepts_good_scope(repo):
 
 
 def test_approve_refuses_template_scope(repo):
+    # With its status set to ready for plan, only the template refusal can refuse it.
+    template = repo / TEMPLATE
+    text = template.read_text(encoding="utf-8")
+    template.write_text(text.replace("status: draft ", "status: ready for plan ", 1), encoding="utf-8")
     code, out = approve(repo, "tpl-scope", TEMPLATE)
     assert code == 4, out
+    assert "template itself" in out, out
     assert (repo / "harness" / "drafts" / "tpl-scope").exists(), "nothing may move on refusal"
 
 
@@ -321,7 +326,16 @@ def test_short_row_fails(repo):
 
 
 def test_empty_row_id_fails(repo):
-    assert_fails(repo, GOOD.replace("| docs/specs/standards.md | INV-1 |", "| docs/specs/standards.md | |"), "V-7")
+    # A record row with an empty first cell would match an empty Row ID,
+    # so only the empty-ID check can reject it.
+    standards = repo / "docs" / "specs" / "standards.md"
+    standards.write_text("| INV-1 | A rule |\n| | x |\n", encoding="utf-8")
+    text = GOOD.replace("| docs/specs/standards.md | INV-1 |", "| docs/specs/standards.md | |")
+    rel = write(repo, "docs/scopes/01-sample.scope.md", text)
+    code, out = scope_check(repo, rel)
+    assert code == 1, out
+    assert "V-7" in out, out
+    assert "empty Row ID" in out, out
 
 
 def test_record_outside_repo_fails(repo, tmp_path):

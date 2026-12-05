@@ -14,9 +14,9 @@ Independent review by a second agent during the VERIFY stage, before the PR. Rea
 
 | # | Status | Finding |
 |---|---|---|
-| 1 | Open | `test_approve_refuses_template_scope` still passes with the template refusal removed |
-| 2 | Open | `test_empty_row_id_fails` still passes with the empty-ID check removed |
-| 3 | Open | `AGENTS.md` and P-11 say `--all` only warns on a plan without a valid scope |
+| 1 | Fixed | `test_approve_refuses_template_scope` still passes with the template refusal removed |
+| 2 | Fixed | `test_empty_row_id_fails` still passes with the empty-ID check removed |
+| 3 | Fixed | `AGENTS.md` and P-11 say `--all` only warns on a plan without a valid scope |
 | 4 | Accepted | The plan says the architect does T-6; the agent did it on the architect's instruction |
 | 5 | Open | Two backslashes before a pipe are read as an escaped pipe |
 | 6 | Open | "Rows it covers" accepts an ID found only inside a code fence, or a header cell |
@@ -27,7 +27,7 @@ Independent review by a second agent during the VERIFY stage, before the PR. Rea
 
 ## 1. `test_approve_refuses_template_scope` passes with its fix removed
 
-**Status:** Open
+**Status:** Fixed
 
 **Location:** `harness/loop/tests/test_scope_check.py`, `test_approve_refuses_template_scope`; `harness/loop/planlib.py`, the template refusal in `approve()`
 
@@ -35,9 +35,11 @@ The template has `status: draft`, so the status check refuses it first. The temp
 
 **Recommendation.** Test with a copy of the template set to `ready for plan`, or assert the "template itself" message. Follow-up plan.
 
+**Resolution.** Plan `scope-check-followup` T-1: the test sets the template's status to `ready for plan` first, so only the template refusal can refuse it, and asserts the "template itself" message. Confirmed by mutation runs (CHK-0009).
+
 ## 2. `test_empty_row_id_fails` passes with its fix removed
 
-**Status:** Open
+**Status:** Fixed
 
 **Location:** `harness/loop/tests/test_scope_check.py`, `test_empty_row_id_fails`; `harness/loop/planlib.py`, V-7
 
@@ -45,15 +47,19 @@ The row regex rejects the empty ID anyway, because the fixture record has no row
 
 **Recommendation.** Add a `| | x |` row to that test's record. Follow-up plan.
 
+**Resolution.** Plan `scope-check-followup` T-2: the fixture record has a row with an empty first cell, so only the empty-ID check can reject it, and the test asserts the "empty Row ID" message. Confirmed by mutation runs (CHK-0009).
+
 ## 3. The `--all` wording overstates one case
 
-**Status:** Open
+**Status:** Fixed
 
 **Location:** `AGENTS.md` (scopes row), `harness/rules.md` P-11
 
 They say `--all` only warns about a plan without a valid scope. It warns only when the `scope_doc` is not a file. It fails on a scope outside the repo, and on a scope file that fails the check. `harness/loop/README.md` is accurate.
 
 **Recommendation.** Say "warns about a plan whose `scope_doc` is not a file". Follow-up plan.
+
+**Resolution.** Plan `scope-check-followup` T-3 reworded `AGENTS.md` and P-11. The independent review found the same overstatement in `harness/loop/README.md`, fixed in commit e896177 (CHK-0009 #1).
 
 ## 4. Who did T-6
 

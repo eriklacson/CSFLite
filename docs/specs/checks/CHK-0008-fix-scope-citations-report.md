@@ -73,4 +73,4 @@ Open at release: scope OI-1 was not decided. If a later plan moves NG-7 to NG-9 
 
 **T-1 accepted by hand by:** the architect **Date:** 2026-12-04
 
-**Approved for release by:** ________________ **Date:** ____________
+**Approved for release by:** the architect **Date:** 2026-12-05

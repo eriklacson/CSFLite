@@ -10,6 +10,7 @@ date: 2026-12-07
 # Scope architecture-reviewer — Pilot jig's architecture reviewer in CSFLite
 
 > jig scope `02-architecture-reviewer` builds a read-only architecture reviewer that works in any repo and in six coding tools. CSFLite is its pilot. This scope adopts jig's files unchanged, maps them to CSFLite's paths, and runs the reviewer once on a real past change.
+> The pilot reviews plan `phase4-descope` (PR #78), chosen by the architect on 2026-12-11. CHK-0007 already reviewed it, so it gives a baseline to compare with.
 > Drafted by the agent. The architect edits it and sets `status: ready for plan`.
 
 ## 1. What this scope delivers
@@ -34,7 +35,7 @@ None. This scope adds harness files. It builds no row in a build record.
 | SC-4 | One review run on a past change is saved as a new `CHK` record, with no file changed by the reviewer itself | Plan check T-3 |
 | SC-5 | The new review cites only rules, invariants and gaps that exist in `docs/specs/standards.md` and `docs/specs/standards-gaps.md` | Plan check T-3 |
 | SC-6 | The tests, the harness tests and the scope check still pass | `poetry run pytest && poetry run pytest -q harness/loop/tests && bash harness/loop/scope-check.sh --all` |
-| SC-7 | The architect compares the new review with the earlier one and records what it caught, what it missed and what it got wrong | human |
+| SC-7 | The architect compares the new review with CHK-0007 and records what it caught, what it missed and what it got wrong | human |
 
 ## 4. Deliverables
 
@@ -43,8 +44,8 @@ None. This scope adds harness files. It builds no row in a build record.
 | D-1 | Reviewer files from jig | `harness/reviewers/architecture.reviewer.md`, `harness/reviewers/README.md` and the six pointer files, copied unchanged from jig |
 | D-2 | `AGENTS.md` mapping | New rows in "How jig terms map to CSFLite files": reviewer → `harness/reviewers/`; review → `docs/specs/checks/CHK-NNNN-*.md`. The stage table says to call the reviewer at PLAN and VERIFY. |
 | D-3 | Checks README | `docs/specs/checks/README.md` notes that a reviewer's review is a `CHK` record and follows the same structure |
-| D-4 | Pilot review | A new `CHK` record: the reviewer's review of the change named in OI-2, saved by the caller |
-| D-5 | Pilot comparison | A section in the same `CHK` record, written by the architect, comparing it with the earlier review |
+| D-4 | Pilot review | A new `CHK` record: the reviewer's review of plan `phase4-descope` (PR #78), saved by the caller |
+| D-5 | Pilot comparison | A section in the same `CHK` record, written by the architect, comparing it with CHK-0007 |
 
 ## 5. Not in this scope
 
@@ -61,5 +62,4 @@ None. This scope adds harness files. It builds no row in a build record.
 | ID | Item | Why it is still open | What it blocks |
 |---|---|---|---|
 | OI-1 | jig scope `02-architecture-reviewer` must be approved and built first | This scope copies its output | Plan approval |
-| OI-2 | Which past change the pilot reviews. Proposed: plan `phase4-descope` (PR #78), because CHK-0007 already reviewed it and gives a baseline to compare with | Needs the architect's choice | D-4, D-5 |
-| OI-3 | The jig commit that SC-1 pins to | Not known until the jig plan is done | SC-1 |
+| OI-2 | The jig commit that SC-1 pins to | Not known until the jig plan is done | SC-1 |

@@ -2,16 +2,16 @@
 doc: scope
 scope: architecture-reviewer
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
-date: 2026-12-07
+date: 2026-12-11
 ---
 
 # Scope architecture-reviewer — Pilot jig's architecture reviewer in CSFLite
 
 > jig scope `02-architecture-reviewer` builds a read-only architecture reviewer that works in any repo and in six coding tools. CSFLite is its pilot. This scope adopts jig's files unchanged, maps them to CSFLite's paths, and runs the reviewer once on a real past change.
 > The pilot reviews plan `phase4-descope` (PR #78), chosen by the architect on 2026-12-11. CHK-0007 already reviewed it, so it gives a baseline to compare with.
-> Drafted by the agent. The architect edits it and sets `status: ready for plan`.
+> Drafted by the agent. Accepted by the architect on 2026-12-11 (`status: ready for plan`).
 
 ## 1. What this scope delivers
 
@@ -55,7 +55,7 @@ None. This scope adds harness files. It builds no row in a build record.
 | NG-2 | New rules, invariants or checklists in `docs/specs/standards.md` | The reviewer reads the standards. It does not add to them. |
 | NG-3 | Fixing what the pilot review finds | Each finding is dispositioned by the architect and handled in its own scope |
 | NG-4 | Testing the reviewer in Codex, Cursor, Gemini CLI, Copilot and OpenCode | Covered by jig SC-8. This session can run only Claude Code. |
-| NG-5 | Edits to `VOCABULARY.md` | Agents may not change it. The architect copies jig's new terms (jig OI-1). |
+| NG-5 | Edits to `VOCABULARY.md` | Done before this scope. The terms reviewer and review were added on 2026-12-11, by the agent at the architect's direction, the same as in jig. |
 
 ## 6. Open items
 

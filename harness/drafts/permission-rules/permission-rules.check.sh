@@ -58,8 +58,10 @@ def expected_settings():
         "Write(*.secret)": "Edit(*.secret)",
     }
     p = s["permissions"]
-    p["allow"] = [swap.get(r, r) for r in p["allow"]]
-    p["deny"] = [swap.get(r, r) for r in p["deny"] if r != "Write(/harness/plans/**)"]
+    p["allow"] = [swap.get(r, r) for r in p["allow"] if r != "Edit"]
+    deny = [swap.get(r, r) for r in p["deny"] if r != "Write(/harness/plans/**)"]
+    deny.insert(deny.index("Edit(.env*)") + 1, "Edit(!.env.example)")
+    p["deny"] = deny
     return s
 
 
@@ -96,20 +98,24 @@ def t1():
     code, out = test_on(expected_settings())
     if code != 0:
         fail(f"{TEST} must pass on the fixed settings, got exit {code}:\n{out}")
-    for rule in ["Edit(.env*)", "Edit(*.key)", "Edit(*.pem)", "Edit(*.secret)", "Edit(/harness/plans/**)"]:
+    for rule in ["Edit(.env*)", "Edit(!.env.example)", "Edit(*.key)", "Edit(*.pem)", "Edit(*.secret)",
+                 "Edit(/harness/plans/**)"]:
         s = expected_settings()
         s["permissions"]["deny"].remove(rule)
         if test_on(s)[0] == 0:
             fail(f"{TEST} passes when deny rule {rule} is missing")
-    for rule in ["Write(docs/**)", "NotebookEdit(docs/**)", "MultiEdit(/harness/drafts/**)"]:
+    for rule in ["Write(docs/**)", "NotebookEdit(docs/**)", "MultiEdit(/harness/drafts/**)", "Edit", "Edit(*)",
+                 "Edit(tools/**)", "Write"]:
         s = expected_settings()
         s["permissions"]["allow"].append(rule)
         if test_on(s)[0] == 0:
             fail(f"{TEST} passes when the rule {rule} is present")
     s = expected_settings()
-    s["permissions"]["allow"].append("Write(*)")
-    if test_on(s)[0] != 0:
-        fail(f"{TEST} fails on Write(*), which is a valid rule")
+    deny = s["permissions"]["deny"]
+    deny.remove("Edit(!.env.example)")
+    deny.insert(deny.index("Edit(.env*)"), "Edit(!.env.example)")
+    if test_on(s)[0] == 0:
+        fail(f"{TEST} passes when Edit(!.env.example) comes before Edit(.env*), where it lifts nothing")
     print(f"PASS {task}: {TEST} fails on the base settings, passes on the fixed ones, and catches each missing or bad rule")
 
 
@@ -131,7 +137,7 @@ def t3():
     only_allowed_changes()
     agents, hreadme = (read(d) for d in DOCS)
     for name, text, needs in [
-        ("AGENTS.md", agents, ["`Edit(path)`", "`Write(path)`", "`.env*`"]),
+        ("AGENTS.md", agents, ["`Edit(path)`", "`Write(path)`", "`.env*`", "`.env.example`"]),
         ("harness/README.md", hreadme, ["`Edit(/harness/plans/**)`"]),
     ]:
         for n in needs:

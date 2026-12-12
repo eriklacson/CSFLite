@@ -1,0 +1,3 @@
+# Approval hash. The plan hash ignores the Status column.
+75ecedaa5f6675af36b412360ff33b919da6000e7b251ac0ac4ba6985c0570e1  permission-rules.plan.md
+7542b54a723d9945e351c543e1a5df93fa798a98b24578c1658853b4165895a1  permission-rules.check.sh

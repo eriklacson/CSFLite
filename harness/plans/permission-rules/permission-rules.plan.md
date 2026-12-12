@@ -1,7 +1,7 @@
 ---
 plan: permission-rules
 scope_doc: docs/scopes/permission-rules.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

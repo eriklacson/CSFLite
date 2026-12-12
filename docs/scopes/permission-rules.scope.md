@@ -2,7 +2,7 @@
 doc: scope
 scope: permission-rules
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-12
 ---
@@ -12,7 +12,7 @@ date: 2026-12-12
 > Claude Code checks file edits against `Edit(path)` rules only. A `Write(path)` rule is accepted but matches nothing (permissions docs, "Write(path), Glob(path), and Grep(path) rules don't match"). Claude Code 2.1.346 prints "is not matched by file permission checks" for each such rule at startup.
 > CSFLite's deny list protects secret files with `Write(...)` rules only, so `.env*`, `*.key`, `*.pem` and `*.secret` are not protected. `harness/plans/` stays protected, because `Edit(/harness/plans/**)` is also there.
 > Two decisions by a person on 2026-12-12: apply least access, so the bare `Edit` allow rule goes and only edits to `docs/` and drafts are pre-approved; and let `.env.example` be edited.
-> Drafted by the agent. Not yet accepted.
+> Drafted by the agent. Accepted by the architect in chat on 2026-12-12 (`status: ready for plan`). The agent ran `approve.sh` on their explicit instruction.
 
 ## 1. What this scope delivers
 

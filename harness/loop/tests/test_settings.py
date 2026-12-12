@@ -10,6 +10,9 @@ What the tests pin:
 - `Edit(!.env.example)` comes after `Edit(.env*)`, so `.env.example` stays editable. A `!` rule
   lifts only the deny rules before it.
 - Least access: the only file-edit rules in the allow list are for docs/ and drafts.
+- No Glob or Grep rule with a path other than `*`. Like Write(path), they match nothing.
+- The only `!` rule is `Edit(!.env.example)` in the deny list. Any other, such as `Edit(!**)`,
+  could lift the secret-file rules.
 """
 
 import json
@@ -27,6 +30,8 @@ ALL_RULES = ALLOW + PERMS.get("ask", []) + DENY
 
 WRITE_TOOL_PATH_RULE = re.compile(r"^(Write|NotebookEdit|MultiEdit)\((?!\*\)$).+\)$")
 FILE_EDIT_RULE = re.compile(r"^(Edit|Write|NotebookEdit|MultiEdit)(\(.*\))?$")
+SEARCH_TOOL_PATH_RULE = re.compile(r"^(Glob|Grep)\((?!\*\)$).+\)$")
+NEGATION_RULE = re.compile(r"^\w+\(\s*!")
 
 DENIED = ["Edit(.env*)", "Edit(*.key)", "Edit(*.pem)", "Edit(*.secret)", "Edit(/harness/plans/**)"]
 ALLOWED_EDITS = ["Edit(docs/**)", "Edit(/harness/drafts/**)"]
@@ -51,3 +56,13 @@ def test_env_example_exception_after_env_rule():
 def test_allow_list_grants_only_scoped_edits():
     edits = [r for r in ALLOW if FILE_EDIT_RULE.match(r)]
     assert sorted(edits) == sorted(ALLOWED_EDITS)
+
+
+def test_no_path_rules_for_glob_grep():
+    bad = [r for r in ALL_RULES if SEARCH_TOOL_PATH_RULE.match(r)]
+    assert not bad, f"these rules match nothing: {bad}"
+
+
+def test_only_env_example_exception():
+    found = [(key, r) for key in ("allow", "ask", "deny") for r in PERMS.get(key, []) if NEGATION_RULE.match(r)]
+    assert found == [("deny", "Edit(!.env.example)")]

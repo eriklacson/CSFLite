@@ -1,0 +1,3 @@
+# Approval hash. The plan hash ignores the Status column.
+c49c57c1c221054ea992a159dfa3bc85ed60679a0b6e4513960f10a77eb3a79a  settings-test.plan.md
+a4051d12f7fc9eec8b7f6fe5a0f77c19e7293d9d931221de84393a6df78d12e2  settings-test.check.sh

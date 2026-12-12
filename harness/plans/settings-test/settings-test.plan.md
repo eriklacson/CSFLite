@@ -62,9 +62,9 @@ Do the tasks in order. A task starts only when every task it depends on is `done
 
 | ID | Task | Depends on | Check | Round limit | Status |
 |---|---|---|---|---|---|
-| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `7bdec6e`. It adds `test_no_path_rules_for_glob_grep` and `test_only_env_example_exception` and leaves the existing tests unchanged. | — | `bash harness/plans/settings-test/settings-test.check.sh T-1` | 3 | todo |
-| T-2 | In `AGENTS.md`, say edits outside `docs/` and drafts ask first only in the default permission mode, and write "Every rule there that names a path" in place of "Every file rule there". Name `Glob(path)` and `Grep(path)` beside `Write(path)`. In `harness/README.md`, add that a leading `/` in a project rule means the folder Claude Code was started in, so start it at the repo root. Use jig's wording. | T-1 | `bash harness/plans/settings-test/settings-test.check.sh T-2` | 3 | todo |
-| T-3 | Write ADR-0012 as in "ADR-0012 content" above, and add its row to the ADR index. | T-2 | `bash harness/plans/settings-test/settings-test.check.sh T-3` | 3 | todo |
+| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `7bdec6e`. It adds `test_no_path_rules_for_glob_grep` and `test_only_env_example_exception` and leaves the existing tests unchanged. | — | `bash harness/plans/settings-test/settings-test.check.sh T-1` | 3 | done |
+| T-2 | In `AGENTS.md`, say edits outside `docs/` and drafts ask first only in the default permission mode, and write "Every rule there that names a path" in place of "Every file rule there". Name `Glob(path)` and `Grep(path)` beside `Write(path)`. In `harness/README.md`, add that a leading `/` in a project rule means the folder Claude Code was started in, so start it at the repo root. Use jig's wording. | T-1 | `bash harness/plans/settings-test/settings-test.check.sh T-2` | 3 | done |
+| T-3 | Write ADR-0012 as in "ADR-0012 content" above, and add its row to the ADR index. | T-2 | `bash harness/plans/settings-test/settings-test.check.sh T-3` | 3 | done |
 
 ## How the tasks cover the scope
 

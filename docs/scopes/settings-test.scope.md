@@ -2,7 +2,7 @@
 doc: scope
 scope: settings-test
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-12
 ---
@@ -12,6 +12,7 @@ date: 2026-12-12
 > Plan `permission-rules` (eriklacson/CSFLite#94) made the file rules in `.claude/settings.json` work. Its independent review found that `harness/loop/tests/test_settings.py` misses some broken settings, and that two doc sentences say more than is true. jig fixed both in `03-settings-test` (eriklacson/jig#10). This scope carries that fix over.
 > It also records the architect's least-access decision as an ADR, as `AGENTS.md` asks for significant decisions.
 > The settings themselves are correct and do not change.
+> Accepted by the architect in chat on 2026-12-12 (`status: ready for plan`). The agent ran `approve.sh` on their instruction.
 
 ## 1. What this scope delivers
 

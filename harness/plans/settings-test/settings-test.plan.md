@@ -1,7 +1,7 @@
 ---
 plan: settings-test
 scope_doc: docs/scopes/settings-test.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

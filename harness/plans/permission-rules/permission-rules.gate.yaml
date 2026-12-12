@@ -1,0 +1,15 @@
+# System-wide checks for plan permission-rules. Run every round.
+# gate.sh is not built yet, so run these by hand.
+gate:
+  - id: G-1
+    what: Every scope in the repo passes the scope check
+    command: "bash harness/loop/scope-check.sh --all"
+  - id: G-2
+    what: Harness tests pass
+    command: "poetry run python -m pytest -q harness/loop/tests"
+  - id: G-3
+    what: Product test suite still passes
+    command: "poetry run pytest"
+  - id: G-4
+    what: Black, Ruff and Bandit pass (CO-11)
+    command: "poetry run black --check . && poetry run ruff check . && poetry run bandit -r . -x .venv,venv,build,dist,docs,migrations --severity-level high"

@@ -41,9 +41,9 @@ Do the tasks in order. A task starts only when every task it depends on is `done
 
 | ID | Task | Depends on | Check | Round limit | Status |
 |---|---|---|---|---|---|
-| T-1 | Write `harness/loop/tests/test_settings.py`. It reads the real `.claude/settings.json` and asserts: no `Write`, `NotebookEdit` or `MultiEdit` rule with a path other than `*`; the deny list holds `Edit(.env*)`, `Edit(*.key)`, `Edit(*.pem)`, `Edit(*.secret)` and `Edit(/harness/plans/**)`; `Edit(!.env.example)` comes after `Edit(.env*)`; the only file-editing rules in the allow list are `Edit(docs/**)` and `Edit(/harness/drafts/**)`. Run it: it must fail on the current settings. | — | `bash harness/plans/permission-rules/permission-rules.check.sh T-1` | 3 | todo |
-| T-2 | Change `.claude/settings.json` as in the table above. | T-1 | `bash harness/plans/permission-rules/permission-rules.check.sh T-2` | 3 | todo |
-| T-3 | Update the docs. `AGENTS.md`: the jig paragraph on tool settings names the secret files and the `.env.example` exception, says the rules are `Edit(path)` rules, that `Write(path)` rules match nothing, and that only edits to `docs/` and drafts need no prompt. `harness/README.md`: the block is an `Edit(/harness/plans/**)` rule, which covers Write too. | T-2 | `bash harness/plans/permission-rules/permission-rules.check.sh T-3` | 3 | todo |
+| T-1 | Write `harness/loop/tests/test_settings.py`. It reads the real `.claude/settings.json` and asserts: no `Write`, `NotebookEdit` or `MultiEdit` rule with a path other than `*`; the deny list holds `Edit(.env*)`, `Edit(*.key)`, `Edit(*.pem)`, `Edit(*.secret)` and `Edit(/harness/plans/**)`; `Edit(!.env.example)` comes after `Edit(.env*)`; the only file-editing rules in the allow list are `Edit(docs/**)` and `Edit(/harness/drafts/**)`. Run it: it must fail on the current settings. | — | `bash harness/plans/permission-rules/permission-rules.check.sh T-1` | 3 | done |
+| T-2 | Change `.claude/settings.json` as in the table above. | T-1 | `bash harness/plans/permission-rules/permission-rules.check.sh T-2` | 3 | done |
+| T-3 | Update the docs. `AGENTS.md`: the jig paragraph on tool settings names the secret files and the `.env.example` exception, says the rules are `Edit(path)` rules, that `Write(path)` rules match nothing, and that only edits to `docs/` and drafts need no prompt. `harness/README.md`: the block is an `Edit(/harness/plans/**)` rule, which covers Write too. | T-2 | `bash harness/plans/permission-rules/permission-rules.check.sh T-3` | 3 | done |
 
 ## How the tasks cover the scope
 

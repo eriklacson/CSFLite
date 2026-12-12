@@ -2,9 +2,8 @@
   "permissions": {
     "allow": [
       "Read",
-      "Write(docs/**)",
-      "Write(/harness/drafts/**)",
-      "Edit",
+      "Edit(docs/**)",
+      "Edit(/harness/drafts/**)",
       "Bash(poetry *)",
       "Bash(npm *)",
       "Bash(npx *)",
@@ -20,12 +19,12 @@
       "Bash(rm -rf *)",
       "Bash(curl *)",
       "Bash(wget *)",
-      "Write(.env*)",
-      "Write(*.key)",
-      "Write(*.pem)",
-      "Write(*.secret)",
-      "Edit(/harness/plans/**)",
-      "Write(/harness/plans/**)"
+      "Edit(.env*)",
+      "Edit(!.env.example)",
+      "Edit(*.key)",
+      "Edit(*.pem)",
+      "Edit(*.secret)",
+      "Edit(/harness/plans/**)"
     ]
   }
 }

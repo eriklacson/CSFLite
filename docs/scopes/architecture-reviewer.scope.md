@@ -3,8 +3,8 @@ doc: scope
 scope: architecture-reviewer
 spec_outcomes: []
 status: ready for plan
-version: 0.1
-date: 2026-12-11
+version: 0.2
+date: 2026-12-12
 ---
 
 # Scope architecture-reviewer — Pilot jig's architecture reviewer in CSFLite
@@ -12,6 +12,7 @@ date: 2026-12-11
 > jig scope `02-architecture-reviewer` builds a read-only architecture reviewer that works in any repo and in six coding tools. CSFLite is its pilot. This scope adopts jig's files unchanged, maps them to CSFLite's paths, and runs the reviewer once on a real past change.
 > The pilot reviews plan `phase4-descope` (PR #78), chosen by the architect on 2026-12-11. CHK-0007 already reviewed it, so it gives a baseline to compare with.
 > Drafted by the agent. Accepted by the architect on 2026-12-11 (`status: ready for plan`).
+> Version 0.2, 2026-12-12: D-2 follows the three design decisions the architect approved for jig plan `02-architecture-reviewer`.
 
 ## 1. What this scope delivers
 
@@ -42,7 +43,7 @@ None. This scope adds harness files. It builds no row in a build record.
 | ID | Deliverable | Description |
 |---|---|---|
 | D-1 | Reviewer files from jig | `harness/reviewers/architecture.reviewer.md`, `harness/reviewers/README.md` and the six pointer files, copied unchanged from jig |
-| D-2 | `AGENTS.md` mapping | New rows in "How jig terms map to CSFLite files": reviewer → `harness/reviewers/`; review → `docs/specs/checks/CHK-NNNN-*.md`. The stage table says to call the reviewer at PLAN and VERIFY. |
+| D-2 | `AGENTS.md` mapping | New rows in "How jig terms map to CSFLite files": reviewer → `harness/reviewers/`; review → `docs/specs/checks/CHK-NNNN-*.md`. The stage table says to call the reviewer at PLAN and VERIFY for every scope. The `docs/` line in "What you must never change" gains one exception: saving a review as a new `CHK` record in `docs/specs/checks/`. |
 | D-3 | Checks README | `docs/specs/checks/README.md` notes that a reviewer's review is a `CHK` record and follows the same structure |
 | D-4 | Pilot review | A new `CHK` record: the reviewer's review of plan `phase4-descope` (PR #78), saved by the caller |
 | D-5 | Pilot comparison | A section in the same `CHK` record, written by the architect, comparing it with CHK-0007 |

@@ -21,7 +21,7 @@ It moves `drafts/<stub>/` to `plans/<stub>/`, sets the plan's front matter to `s
 
 The agent can write to `drafts/` but not to `plans/`, so an approved plan cannot be quietly edited. The agent's tool settings block edits to `plans/` and every folder inside it.
 
-The block is the rule `Edit(/harness/plans/**)`. An Edit rule covers every tool that edits files, Write included. It does not cover every shell command. A shell command can still write a file. The approval hash (`<stub>.approved.sha`, rule P-2) is the backstop: `mark-done.sh` refuses to run if anything but the status column changed. The hash covers the plan and the check script. It does not cover the gate file.
+The block is the rule `Edit(/harness/plans/**)`. A leading `/` in a project rule means the folder Claude Code was started in, not always the repo root. So start Claude Code at the repo root. An Edit rule covers every tool that edits files, Write included. It does not cover every shell command. A shell command can still write a file. The approval hash (`<stub>.approved.sha`, rule P-2) is the backstop: `mark-done.sh` refuses to run if anything but the status column changed. The hash covers the plan and the check script. It does not cover the gate file.
 
 ## File names
 

@@ -92,9 +92,9 @@ Tracked in the Known Technical Debt table in `docs/development_roadmap.md` (TD-1
 
 CSFLite follows the jig process. `VOCABULARY.md` defines the terms. `harness/rules.md` holds the process rules. Three jig scripts are built: `harness/loop/approve.sh`, `harness/loop/mark-done.sh` and `harness/loop/scope-check.sh`. The tool settings in `.claude/settings.json` block the Edit and Write tools on `harness/plans/`. A shell command can still write there, but `mark-done.sh` then refuses to run, because the plan no longer matches its approval hash. The Stop hook, the tests hash, the log and the gate runner are not built yet, so the rest of the list below is guidance until they are.
 
-The settings also block edits to secret files: `.env*`, `*.key`, `*.pem` and `*.secret`. The one exception is `.env.example`, which you may edit. Edits to `docs/` and `harness/drafts/` need no prompt. Any other edit asks first.
+The settings also block edits to secret files: `.env*`, `*.key`, `*.pem` and `*.secret`. The one exception is `.env.example`, which you may edit. In the default permission mode, edits to `docs/` and `harness/drafts/` need no prompt, and any other edit asks first. A mode such as `acceptEdits` skips that prompt.
 
-Every file rule there is an `Edit(path)` rule. An Edit rule covers every tool that edits files, Write included. A `Write(path)` rule matches nothing, so never write one. `harness/loop/tests/test_settings.py` checks this.
+Every rule there that names a path is an `Edit(path)` rule. An Edit rule covers every tool that edits files, Write included. A `Write(path)`, `Glob(path)` or `Grep(path)` rule matches nothing, so never write one. `harness/loop/tests/test_settings.py` checks this.
 
 Every piece of work goes through six stages, no exceptions.
 

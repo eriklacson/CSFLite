@@ -17,6 +17,9 @@ What the tests pin:
   rule lets the agent run any code with no prompt. Narrow rules, such as `Bash(poetry run pytest *)`,
   are fine.
 - `approve.sh` always asks first, because a person approves plans. No allow rule names it.
+- A Bash allow rule that ends in a folder and `*`, such as `Bash(bash harness/plans/*)`, has a
+  matching ask rule for `..`, such as `Bash(bash harness/plans/*..*)`. Without it, `..` climbs out
+  of the folder, for example to run `approve.sh` with no prompt.
 """
 
 import json
@@ -129,3 +132,15 @@ def test_approve_asks_first(rule):
 def test_allow_never_names_approve():
     bad = [r for r in ALLOW if "approve.sh" in r or "planlib.py" in r]
     assert not bad
+
+
+def test_folder_rules_cannot_climb_out():
+    missing = []
+    for rule in ALLOW:
+        m = BASH_RULE.match(rule)
+        if not m or not m.group(2) or not re.search(r"/\*+$", m.group(2)):
+            continue
+        guard = f"Bash({m.group(2).rstrip('*')}*..*)"
+        if guard not in ASK:
+            missing.append(guard)
+    assert not missing, f"add these ask rules, so `..` cannot climb out of the folder: {missing}"

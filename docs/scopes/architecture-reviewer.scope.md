@@ -3,16 +3,17 @@ doc: scope
 scope: architecture-reviewer
 spec_outcomes: []
 status: ready for plan
-version: 0.2
-date: 2026-12-12
+version: 0.3
+date: 2026-12-19
 ---
 
 # Scope architecture-reviewer — Pilot jig's architecture reviewer in CSFLite
 
-> jig scope `02-architecture-reviewer` builds a read-only architecture reviewer that works in any repo and in six coding tools. CSFLite is its pilot. This scope adopts jig's files unchanged, maps them to CSFLite's paths, and runs the reviewer once on a real past change.
+> jig scope `06-architecture-reviewer` builds a read-only architecture reviewer that works in any repo and in six coding tools. CSFLite is its pilot. This scope adopts jig's files unchanged, maps them to CSFLite's paths, and runs the reviewer once on a real past change.
 > The pilot reviews plan `phase4-descope` (PR #78), chosen by the architect on 2026-12-11. CHK-0007 already reviewed it, so it gives a baseline to compare with.
 > Drafted by the agent. Accepted by the architect on 2026-12-11 (`status: ready for plan`).
 > Version 0.2, 2026-12-12: D-2 follows the three design decisions the architect approved for jig plan `02-architecture-reviewer`.
+> Version 0.3, 2026-12-19: jig renumbered its scopes `02-architecture-reviewer` and `03-reviewer-fixes` to `06-architecture-reviewer` and `07-reviewer-fixes` (jig decision 0001). References updated. OI-1 now waits for both.
 
 ## 1. What this scope delivers
 
@@ -55,12 +56,12 @@ None. This scope adds harness files. It builds no row in a build record.
 | NG-1 | Any change to the shared prompt or the pointer files | They belong to jig. A fix goes to jig first, then is copied here. |
 | NG-2 | New rules, invariants or checklists in `docs/specs/standards.md` | The reviewer reads the standards. It does not add to them. |
 | NG-3 | Fixing what the pilot review finds | Each finding is dispositioned by the architect and handled in its own scope |
-| NG-4 | Testing the reviewer in Codex, Cursor, Gemini CLI, Copilot and OpenCode | Covered by jig SC-8. This session can run only Claude Code. |
+| NG-4 | Testing the reviewer in Codex, Cursor, Gemini CLI, Copilot and OpenCode | Covered by jig scope 06 SC-8. This session can run only Claude Code. |
 | NG-5 | Edits to `VOCABULARY.md` | Done before this scope. The terms reviewer and review were added on 2026-12-11, by the agent at the architect's direction, the same as in jig. |
 
 ## 6. Open items
 
 | ID | Item | Why it is still open | What it blocks |
 |---|---|---|---|
-| OI-1 | jig scope `02-architecture-reviewer` must be approved and built first | This scope copies its output | Plan approval |
+| OI-1 | jig scopes `06-architecture-reviewer` and `07-reviewer-fixes` must be approved and built first | This scope copies their output, and should pin to a jig commit where every check passes | Plan approval |
 | OI-2 | The jig commit that SC-1 pins to | Not known until the jig plan is done | SC-1 |

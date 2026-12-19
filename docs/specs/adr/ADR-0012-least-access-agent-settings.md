@@ -76,6 +76,20 @@ This replaces the Consequences line that says `Bash(python *)` and similar rules
 without a prompt. Source: plan `bash-rules`, carried from jig `04-bash-rules`
 (eriklacson/jig#11).
 
+**2026-12-19 (plan-path).** The allow rule `Bash(bash harness/plans/*)` also matched
+`bash harness/plans/../loop/approve.sh`, so `approve.sh` could run with no prompt. The ask rule
+`Bash(bash harness/plans/*..*)` now makes that path ask first. A person confirmed the prompt live
+in jig. The settings test now fails if a shell allow rule that ends in a folder and `*` has no
+such `..` ask rule.
+
+Two corrections to the amendment above. First, the settings test does not catch every broad
+shell rule. It checks a fixed list of programs. A rule such as `Bash(python3 -c *)` or
+`Bash(bash -c *)` would pass it. The review of each settings change stays the guard. Second,
+"Any other command asks first" was too strong. Commands that are read-only, such as `ls` and
+`cat`, never ask. In auto mode, a classifier decides instead of asking. `approve.sh` still asks.
+
+Source: plan `plan-path`, carried from jig `05-plan-path` (eriklacson/jig#12).
+
 ## Alternatives Considered
 
 **Keep the bare `Edit`.** Rejected. It pre-approves every edit, anywhere.

@@ -24,7 +24,8 @@
       "Bash(bash harness/loop/approve.sh *)",
       "Bash(harness/loop/approve.sh *)",
       "Bash(./harness/loop/approve.sh *)",
-      "Bash(python3 -I harness/loop/planlib.py approve *)"
+      "Bash(python3 -I harness/loop/planlib.py approve *)",
+      "Bash(bash harness/plans/*..*)"
     ],
     "deny": [
       "Bash(rm -rf *)",

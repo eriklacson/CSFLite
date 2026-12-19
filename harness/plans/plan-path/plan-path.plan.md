@@ -46,10 +46,10 @@ Do the tasks in order. A task starts only when every task it depends on is `done
 
 | ID | Task | Depends on | Check | Round limit | Status |
 |---|---|---|---|---|---|
-| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `bf8a1df`. Run it: it must fail on the current settings. | — | `bash harness/plans/plan-path/plan-path.check.sh T-1` | 3 | todo |
-| T-2 | Add `Bash(bash harness/plans/*..*)` to the end of the ask list in `.claude/settings.json`. | T-1 | `bash harness/plans/plan-path/plan-path.check.sh T-2` | 3 | todo |
-| T-3 | In `AGENTS.md`, replace "Any other command asks first. `approve.sh` always asks, because the architect approves plans." Say: in the default mode, other commands ask first, except read-only ones such as `ls` and `cat`, which never ask; in auto mode a classifier decides instead; `approve.sh` always asks, even in auto mode, because the architect approves plans; so does a plan's check path that contains `..`, because `..` can reach `approve.sh`. Use jig's wording. | T-2 | `bash harness/plans/plan-path/plan-path.check.sh T-3` | 3 | todo |
-| T-4 | Add the ADR-0012 second amendment as in "ADR-0012 second amendment". | T-3 | `bash harness/plans/plan-path/plan-path.check.sh T-4` | 3 | todo |
+| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `bf8a1df`. Run it: it must fail on the current settings. | — | `bash harness/plans/plan-path/plan-path.check.sh T-1` | 3 | done |
+| T-2 | Add `Bash(bash harness/plans/*..*)` to the end of the ask list in `.claude/settings.json`. | T-1 | `bash harness/plans/plan-path/plan-path.check.sh T-2` | 3 | done |
+| T-3 | In `AGENTS.md`, replace "Any other command asks first. `approve.sh` always asks, because the architect approves plans." Say: in the default mode, other commands ask first, except read-only ones such as `ls` and `cat`, which never ask; in auto mode a classifier decides instead; `approve.sh` always asks, even in auto mode, because the architect approves plans; so does a plan's check path that contains `..`, because `..` can reach `approve.sh`. Use jig's wording. | T-2 | `bash harness/plans/plan-path/plan-path.check.sh T-3` | 3 | done |
+| T-4 | Add the ADR-0012 second amendment as in "ADR-0012 second amendment". | T-3 | `bash harness/plans/plan-path/plan-path.check.sh T-4` | 3 | done |
 
 ## How the tasks cover the scope
 

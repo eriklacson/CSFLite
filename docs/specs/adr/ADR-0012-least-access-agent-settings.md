@@ -56,6 +56,26 @@ above. CI runs it with the harness tests.
 - A leading `/` in a project rule means the folder Claude Code was started in, not always the
   repo root. Start Claude Code at the repo root.
 
+## Amendments
+
+**2026-12-19.** The shell rules now follow least access too. The allow list no longer
+pre-approves whole programs: `Bash(poetry *)`, `Bash(npm *)`, `Bash(npx *)`, `Bash(pytest *)`
+and `Bash(python *)` are removed. It pre-approves only CSFLite's own commands: the test runs,
+the Black, Ruff and Bandit checks, `scope-check.sh`, `mark-done.sh`, a plan's check script,
+and five git commands. Any other command asks first.
+
+`approve.sh` always asks, through an ask rule, because the architect approves plans.
+`harness/loop/tests/test_settings.py` fails if a broad shell rule returns to the allow list,
+or if the ask rule for `approve.sh` is missing.
+
+A shell rule only decides whether to ask. It does not limit what a command does. A test run or
+a check script can still write any file. Claude Code's sandbox can limit that. It is not turned
+on yet. It needs its own decision, after testing on the machines that run CSFLite.
+
+This replaces the Consequences line that says `Bash(python *)` and similar rules still run
+without a prompt. Source: plan `bash-rules`, carried from jig `04-bash-rules`
+(eriklacson/jig#11).
+
 ## Alternatives Considered
 
 **Keep the bare `Edit`.** Rejected. It pre-approves every edit, anywhere.

@@ -56,10 +56,10 @@ Do the tasks in order. A task starts only when every task it depends on is `done
 
 | ID | Task | Depends on | Check | Round limit | Status |
 |---|---|---|---|---|---|
-| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `427dd6e`. Run it: it must fail on the current settings. | — | `bash harness/plans/bash-rules/bash-rules.check.sh T-1` | 3 | todo |
-| T-2 | Change `.claude/settings.json` as in "The rule changes". | T-1 | `bash harness/plans/bash-rules/bash-rules.check.sh T-2` | 3 | todo |
-| T-3 | In `AGENTS.md`, after the paragraph on `Edit(path)` rules: the shell rules name only CSFLite's own commands (the test runs, the Black, Ruff and Bandit checks, `scope-check.sh`, `mark-done.sh`, a plan's check script and five git commands); any other command asks first; `approve.sh` always asks; a shell rule only decides whether to ask and does not limit what the command does, so an allowed command can still write any file; the sandbox can limit that and is not on yet. Use jig's wording where it fits. | T-2 | `bash harness/plans/bash-rules/bash-rules.check.sh T-3` | 3 | todo |
-| T-4 | Add the ADR-0012 amendment as in "ADR-0012 amendment". | T-3 | `bash harness/plans/bash-rules/bash-rules.check.sh T-4` | 3 | todo |
+| T-1 | Replace `harness/loop/tests/test_settings.py` with jig's at `427dd6e`. Run it: it must fail on the current settings. | — | `bash harness/plans/bash-rules/bash-rules.check.sh T-1` | 3 | done |
+| T-2 | Change `.claude/settings.json` as in "The rule changes". | T-1 | `bash harness/plans/bash-rules/bash-rules.check.sh T-2` | 3 | done |
+| T-3 | In `AGENTS.md`, after the paragraph on `Edit(path)` rules: the shell rules name only CSFLite's own commands (the test runs, the Black, Ruff and Bandit checks, `scope-check.sh`, `mark-done.sh`, a plan's check script and five git commands); any other command asks first; `approve.sh` always asks; a shell rule only decides whether to ask and does not limit what the command does, so an allowed command can still write any file; the sandbox can limit that and is not on yet. Use jig's wording where it fits. | T-2 | `bash harness/plans/bash-rules/bash-rules.check.sh T-3` | 3 | done |
+| T-4 | Add the ADR-0012 amendment as in "ADR-0012 amendment". | T-3 | `bash harness/plans/bash-rules/bash-rules.check.sh T-4` | 3 | done |
 
 ## How the tasks cover the scope
 

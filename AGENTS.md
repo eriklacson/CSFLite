@@ -96,6 +96,10 @@ The settings also block edits to secret files: `.env*`, `*.key`, `*.pem` and `*.
 
 Every rule there that names a path is an `Edit(path)` rule. An Edit rule covers every tool that edits files, Write included. A `Write(path)`, `Glob(path)` or `Grep(path)` rule matches nothing, so never write one. `harness/loop/tests/test_settings.py` checks this.
 
+The shell rules name only the commands CSFLite's process needs: the test runs, the Black, Ruff and Bandit checks, `scope-check.sh`, `mark-done.sh`, a plan's check script, and five git commands. Any other command asks first. `approve.sh` always asks, because the architect approves plans.
+
+A shell rule only decides whether to ask. It does not limit what the command does. A test run or a check script runs code you write, so an allowed command can still write any file. Claude Code's sandbox can limit that. It is not turned on yet.
+
 Every piece of work goes through six stages, no exceptions.
 
 | Stage | What happens | Who decides it is done |

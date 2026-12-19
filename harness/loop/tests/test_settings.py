@@ -13,6 +13,10 @@ What the tests pin:
 - No Glob or Grep rule with a path other than `*`. Like Write(path), they match nothing.
 - The only `!` rule is `Edit(!.env.example)` in the deny list. Any other, such as `Edit(!**)`,
   could lift the secret-file rules.
+- No Bash allow rule pre-approves a whole program, such as `Bash(python *)` or `Bash(npm *)`. Such a
+  rule lets the agent run any code with no prompt. Narrow rules, such as `Bash(poetry run pytest *)`,
+  are fine.
+- `approve.sh` always asks first, because a person approves plans. No allow rule names it.
 """
 
 import json
@@ -35,6 +39,43 @@ NEGATION_RULE = re.compile(r"^\w+\(\s*!")
 
 DENIED = ["Edit(.env*)", "Edit(*.key)", "Edit(*.pem)", "Edit(*.secret)", "Edit(/harness/plans/**)"]
 ALLOWED_EDITS = ["Edit(docs/**)", "Edit(/harness/drafts/**)"]
+
+ASK = PERMS.get("ask", [])
+BASH_RULE = re.compile(r"^Bash(\((.*)\))?$")
+# Text before a rule's first `*` that names a whole program or launcher, so the rule runs any code.
+BROAD_PREFIXES = {
+    "",
+    "python",
+    "python3",
+    "python -m",
+    "python3 -m",
+    "pytest",
+    "pip",
+    "pip3",
+    "poetry",
+    "poetry run",
+    "poetry run python",
+    "uv",
+    "uv run",
+    "npm",
+    "npm run",
+    "npx",
+    "node",
+    "bash",
+    "sh",
+    "zsh",
+    "env",
+    "sudo",
+    "make",
+    "docker",
+    "git",
+}
+APPROVE_ASK = [
+    "Bash(bash harness/loop/approve.sh *)",
+    "Bash(harness/loop/approve.sh *)",
+    "Bash(./harness/loop/approve.sh *)",
+    "Bash(python3 -I harness/loop/planlib.py approve *)",
+]
 
 
 def test_no_path_rules_for_write_tools():
@@ -66,3 +107,25 @@ def test_no_path_rules_for_glob_grep():
 def test_only_env_example_exception():
     found = [(key, r) for key in ("allow", "ask", "deny") for r in PERMS.get(key, []) if NEGATION_RULE.match(r)]
     assert found == [("deny", "Edit(!.env.example)")]
+
+
+def test_no_broad_bash_allow_rules():
+    broad = []
+    for rule in ALLOW:
+        m = BASH_RULE.match(rule)
+        if not m:
+            continue
+        pattern = m.group(2)
+        if pattern is None or ("*" in pattern and pattern.split("*", 1)[0].rstrip(" :") in BROAD_PREFIXES):
+            broad.append(rule)
+    assert not broad, f"these rules let the agent run any code with no prompt: {broad}"
+
+
+@pytest.mark.parametrize("rule", APPROVE_ASK)
+def test_approve_asks_first(rule):
+    assert rule in ASK
+
+
+def test_allow_never_names_approve():
+    bad = [r for r in ALLOW if "approve.sh" in r or "planlib.py" in r]
+    assert not bad

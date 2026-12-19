@@ -1,7 +1,7 @@
 ---
 plan: plan-path
 scope_doc: docs/scopes/plan-path.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

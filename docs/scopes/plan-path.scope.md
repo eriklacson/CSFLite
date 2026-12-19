@@ -2,7 +2,7 @@
 doc: scope
 scope: plan-path
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-19
 ---
@@ -12,6 +12,7 @@ date: 2026-12-19
 > The independent review of eriklacson/CSFLite#96 found a gap. The allow rule `Bash(bash harness/plans/*)` also matches `bash harness/plans/../loop/approve.sh <stub>`. No ask rule matched that text, so `approve.sh` could run with no prompt.
 > jig fixed it in `05-plan-path` (eriklacson/jig#12). A person confirmed there, live, that the `..` path now prompts in auto mode.
 > The same review found two overstatements. `AGENTS.md` and the ADR-0012 amendment say "Any other command asks first". The amendment says the settings test fails if any broad shell rule returns. Both say more than is true.
+> Accepted by the architect in chat on 2026-12-19 (`status: ready for plan`). The agent ran `approve.sh` on their instruction.
 
 ## 1. What this scope delivers
 

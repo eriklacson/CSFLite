@@ -2,7 +2,7 @@
 doc: scope
 scope: bash-rules
 spec_outcomes: []
-status: draft
+status: ready for plan
 version: 0.1
 date: 2026-12-19
 ---

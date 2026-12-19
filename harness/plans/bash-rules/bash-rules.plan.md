@@ -1,7 +1,7 @@
 ---
 plan: bash-rules
 scope_doc: docs/scopes/bash-rules.scope.md
-status: draft
+status: approved
 round_limit: 3
 ---
 

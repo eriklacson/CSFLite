@@ -10,6 +10,7 @@ round_limit: 5                # default round limit per task; a task row can ove
 > The agent drafts this plan as `harness/drafts/<stub>/<stub>.plan.md`, with `<stub>.check.sh` and `<stub>.gate.yaml` beside it in the same folder.
 > A person approves it by running `harness/loop/approve.sh <stub>`, which moves the folder to `harness/plans/<stub>/`.
 > After approval only the Status column changes, and only `mark-done.sh` changes it.
+> Do not add a status note such as "Draft. Not approved". The `status:` field already says it.
 
 ## What this plan delivers
 

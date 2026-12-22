@@ -1,3 +1,0 @@
-# Approval hash. The plan hash ignores the Status column.
-d2f9fa08c59203bb0e679f0182dcb38e7f02b64fae6cb658494adfca84f33103  plan-path.plan.md
-634ee0864580872ae6082c4b9c440a103385b69d16694a958305565cef2c5e8d  plan-path.check.sh

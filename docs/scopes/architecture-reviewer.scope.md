@@ -3,8 +3,8 @@ doc: scope
 scope: architecture-reviewer
 spec_outcomes: []
 status: ready for plan
-version: 0.3
-date: 2026-12-19
+version: 0.4
+date: 2026-12-22
 ---
 
 # Scope architecture-reviewer — Pilot jig's architecture reviewer in CSFLite
@@ -14,6 +14,7 @@ date: 2026-12-19
 > Drafted by the agent. Accepted by the architect on 2026-12-11 (`status: ready for plan`).
 > Version 0.2, 2026-12-12: D-2 follows the three design decisions the architect approved for jig plan `02-architecture-reviewer`.
 > Version 0.3, 2026-12-19: jig renumbered its scopes `02-architecture-reviewer` and `03-reviewer-fixes` to `06-architecture-reviewer` and `07-reviewer-fixes` (jig decision 0001). References updated. OI-1 now waits for both.
+> Version 0.4, 2026-12-22: D-2 adds table rows for the standards record and the file of gaps. OI-1 and OI-2 are closed. The architect directed that D-1 to D-3 be edited directly, with no plan. SC-1 to SC-3 were checked by hand.
 
 ## 1. What this scope delivers
 
@@ -44,7 +45,7 @@ None. This scope adds harness files. It builds no row in a build record.
 | ID | Deliverable | Description |
 |---|---|---|
 | D-1 | Reviewer files from jig | `harness/reviewers/architecture.reviewer.md`, `harness/reviewers/README.md` and the six pointer files, copied unchanged from jig |
-| D-2 | `AGENTS.md` mapping | New rows in "How jig terms map to CSFLite files": reviewer → `harness/reviewers/`; review → `docs/specs/checks/CHK-NNNN-*.md`. The stage table says to call the reviewer at PLAN and VERIFY for every scope. The `docs/` line in "What you must never change" gains one exception: saving a review as a new `CHK` record in `docs/specs/checks/`. |
+| D-2 | `AGENTS.md` mapping | New rows in "How jig terms map to CSFLite files": reviewer → `harness/reviewers/`; review → `docs/specs/checks/CHK-NNNN-*.md`; standards record → `docs/specs/standards.md`; file of gaps → `docs/specs/standards-gaps.md`. The stage table says to call the reviewer at PLAN and VERIFY for every scope. The `docs/` line in "What you must never change" gains one exception: saving a review as a new `CHK` record in `docs/specs/checks/`. |
 | D-3 | Checks README | `docs/specs/checks/README.md` notes that a reviewer's review is a `CHK` record and follows the same structure |
 | D-4 | Pilot review | A new `CHK` record: the reviewer's review of plan `phase4-descope` (PR #78), saved by the caller |
 | D-5 | Pilot comparison | A section in the same `CHK` record, written by the architect, comparing it with CHK-0007 |
@@ -63,5 +64,5 @@ None. This scope adds harness files. It builds no row in a build record.
 
 | ID | Item | Why it is still open | What it blocks |
 |---|---|---|---|
-| OI-1 | jig scopes `06-architecture-reviewer` and `07-reviewer-fixes` must be approved and built first | This scope copies their output, and should pin to a jig commit where every check passes | Plan approval |
-| OI-2 | The jig commit that SC-1 pins to | Not known until the jig plan is done | SC-1 |
+| OI-1 | jig scopes `06-architecture-reviewer` and `07-reviewer-fixes` must be approved and built first | Closed 2026-12-22. Both are merged into jig `main` | Nothing |
+| OI-2 | The jig commit that SC-1 pins to | Closed 2026-12-22. It is `390d3d0` | Nothing |

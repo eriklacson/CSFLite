@@ -15,6 +15,10 @@ This mirrors `docs/specs/adr/ADR-NNNN-*.md`. The two are different things: an AD
 its rationale, a check records what a review run found. A finding settled by a real design decision
 should link to the ADR that settles it.
 
+## Reviewer runs
+
+A review from a reviewer (`harness/reviewers/`) is a `CHK` record. It is saved here with the next `CHK` number and follows the structure below. It keeps the front matter the reviewer returns. The agent that called the reviewer saves it unchanged. The architect sets each finding's status.
+
 ## Structure
 
 Each run document opens with a summary table — one row per finding, with its status — then a

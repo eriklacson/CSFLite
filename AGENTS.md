@@ -88,6 +88,17 @@ Before changing Phase 4 code, read `docs/specs/standards.md` (the rules) and `do
 
 Tracked in the Known Technical Debt table in `docs/development_roadmap.md` (TD-1, TD-2, TD-3). Add new debt there, not here.
 
+## Reviewers
+
+A reviewer is a read-only agent. It checks a proposed change against the project's rules and records, and returns a review. It never edits files and never approves. The architect decides on every finding.
+
+The architecture reviewer runs twice for every scope: on the draft plan at PLAN, and on the change at VERIFY. Its instructions are `harness/reviewers/architecture.reviewer.md`. Each coding tool reaches it through its own pointer file, listed in `harness/reviewers/README.md`.
+
+- Give it the change itself: the draft plan, the diff or the branch. Not a description of the change.
+- Save the review it returns, unchanged, as a new `CHK` record in `docs/specs/checks/`. Do not edit or shorten it.
+- Report its verdict and findings to the architect. Do not act on a finding until the architect decides.
+- If your tool cannot start it as a separate agent, say so in your report. Do not review your own work in its place.
+
 ## Execution Loop (jig)
 
 CSFLite follows the jig process. `VOCABULARY.md` defines the terms. `harness/rules.md` holds the process rules. Three jig scripts are built: `harness/loop/approve.sh`, `harness/loop/mark-done.sh` and `harness/loop/scope-check.sh`. The tool settings in `.claude/settings.json` block the Edit and Write tools on `harness/plans/`. A shell command can still write there, but `mark-done.sh` then refuses to run, because the plan no longer matches its approval hash. The Stop hook, the tests hash, the log and the gate runner are not built yet, so the rest of the list below is guidance until they are.
@@ -105,10 +116,10 @@ Every piece of work goes through six stages, no exceptions.
 | Stage | What happens | Who decides it is done |
 |---|---|---|
 | READ | Read the spec brief (`docs/specs/csflite-spec-brief.md`), the files in `docs/specs/` that apply, and existing ADRs in `docs/specs/adr/`. | You |
-| PLAN | Draft the plan in `harness/drafts/<stub>/<stub>.plan.md`, with `<stub>.check.sh` and `<stub>.gate.yaml` beside it in the same folder. Use Plan Mode if your tool has it. | You draft it |
+| PLAN | Draft the plan in `harness/drafts/<stub>/<stub>.plan.md`, with `<stub>.check.sh` and `<stub>.gate.yaml` beside it in the same folder. Use Plan Mode if your tool has it. Before the architect approves it, run the architecture reviewer on the draft plan and save its review. | You draft it |
 | APPROVE | The architect runs `harness/loop/approve.sh <stub>`. It moves `harness/drafts/<stub>/` to `harness/plans/<stub>/`, writes the approval hash and sets `harness/plans/CURRENT`. The architect commits that, and records significant decisions as ADRs. | The architect |
 | IMPLEMENT | Work through the tasks in order. | The checks |
-| VERIFY | Run each task's check and report its real output. Also validate control IDs against `data/csf_lookup.csv`, check acceptance criteria, run tests, and have the work checked independently (a second agent or a person). | The checks, then a second reviewer |
+| VERIFY | Run each task's check and report its real output. Also validate control IDs against `data/csf_lookup.csv`, check acceptance criteria, run tests, run the architecture reviewer on the change and save its review. If it cannot run, have a person check the work. | The checks, then a second reviewer |
 | REPORT | Present the output and the verification results. Flag unresolved items honestly. | The architect |
 
 Never skip PLAN. Never start IMPLEMENT before the architect approves the plan.
@@ -128,7 +139,7 @@ Never skip PLAN. Never start IMPLEMENT before the architect approves the plan.
 - A test after its hash is taken.
 - The log, except through the harness scripts.
 - `VOCABULARY.md`.
-- Files in `docs/` unless the approved plan lists them. Most CSFLite work is docs, so the plan is what grants this.
+- Files in `docs/` unless the approved plan lists them. Most CSFLite work is docs, so the plan is what grants this. One exception: you save a reviewer's review, unchanged, as a new `CHK` record in `docs/specs/checks/`, at any stage.
 
 ### Where the rules come from
 
@@ -145,6 +156,10 @@ Never skip PLAN. Never start IMPLEMENT before the architect approves the plan.
 | record templates | `docs/specs/templates/` |
 | decision records | `docs/specs/adr/` |
 | audit records | `docs/specs/checks/` |
+| standards record (the software rules) | `docs/specs/standards.md` |
+| file of gaps | `docs/specs/standards-gaps.md` |
+| reviewers | `harness/reviewers/` |
+| reviews | `docs/specs/checks/CHK-NNNN-*.md` |
 | scopes | Any file whose frontmatter says `doc: scope`, usually in `docs/scopes/`. The Phase 4 scope is `docs/specs/phase-4/web-interface-scope.md`. Every scope follows `docs/scopes/template.scope.md`, and every plan names one as its `scope_doc`. `harness/loop/scope-check.sh` checks a scope's structure. `approve.sh` refuses a plan whose scope is missing, is the template itself, fails that check, or is not marked `status: ready for plan`. `scope-check.sh --all` warns, without failing, about a plan whose `scope_doc` is not a file. It fails on a scope outside the repo, and on a scope that fails the check. |
 | plans, checks, logs | `harness/drafts/<stub>/`, then `harness/plans/<stub>/`. One folder per scope |
 

@@ -16,12 +16,12 @@ Replace the CSFLite CLI with a web application that ships as one container image
 - **Infrastructure first.** Step 1 is housekeeping. Step 2 puts an empty Django app in a container. Every later step adds to that same running app.
 - **Authentication next.** Step 3 adds the database and the public-mode login before any screen is built.
 - **Mock UX next.** Step 4 ports the prototype's three screens into the app: Scope, Questionnaire and Results. They show the prototype's own content and save nothing.
-- **Each feature replaces one mock piece.** Steps 5 to 9 each delete one named piece of the mock and put working code in its place. Step 9 deletes the last piece and the mock module.
+- **Each feature replaces one mock piece.** Steps 5 to 8 each delete one named piece of the mock and put working code in its place. Step 8 deletes the last piece and the mock module.
 - **Screens the prototype lacks are built new.** The prototype has no assessment list, evidence upload, import page or login. Those are built in their own steps and replace nothing.
 - **Small steps.** Each step is one pull request with a demo. A smoke script proves each demo in the container.
-- **Security from the start.** The step 2 container is already hardened (INV-26). Step 2 also adds the CI security scans. Step 12 adds the CI rule checks and the end-to-end run.
+- **Security from the start.** The step 2 container is already hardened (INV-26). Step 2 also adds the CI security scans. Step 11 adds the CI rule checks and the end-to-end run.
 - **HTTPS rules ship with the login.** Step 3 builds the public-mode login and its HTTPS rules together (INV-30). Public mode never exists over plain HTTP. From step 3, logging in to public mode in a browser needs a TLS proxy in front. Local mode is unaffected.
-- **The CLI goes last.** Step 13 deletes it only after all three parity tests pass (T-54, T-62, T-68).
+- **The CLI goes last.** Step 12 deletes it only after all three parity tests pass (T-52, T-60, T-66).
 
 ## Decisions taken
 
@@ -42,8 +42,8 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 13. **Results summary figures.** Coverage %, coverage per CSF group and severity counts live in a new `tools/report_helpers.py`, with `tests/test_report_helpers.py`. CO-3 gets a note: totals over already-scored rows are reporting, not a second scoring implementation.
 14. **Import notes.** The import keeps text from the `notes` column. Exports still carry no notes.
 15. **Import names.** Display names always come from `csf_lookup.csv`. The import file's name column is ignored.
-16. **Example folders.** `input/` and `output/` are deleted with the CLI in step 13.
-17. **Extra docs.** Step 14 also updates `README.md` and `docs/CONTRIBUTING.md`. The roadmap's Phase 4 status is left to the architect at release approval.
+16. **Example folders.** `input/` and `output/` are deleted with the CLI in step 12.
+17. **Extra docs.** Step 13 also updates `README.md` and `docs/CONTRIBUTING.md`. The roadmap's Phase 4 status is left to the architect at release approval.
 18. **Scope test paths.** Pointing SC-1 and SC-2 at `tests/web/` changes where the criteria are checked, not the criteria. No decision record is needed.
 19. **Branch.** The plan stays on `feat/phase4-web-interface`. The branch carries on after each step's pull request is merged.
 20. **CSWP 29 check (INV-27).** An agent builds the CSWP 29 ID list from the official NIST publication, and a test holds `csf_lookup.csv` to it (T-3). The list is a test fixture, not reference data, so `csf_lookup.csv` stays the single reference file (ADR-0004).
@@ -54,27 +54,25 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
     - Step 4 ports the three screens of `docs/specs/phase-4/ux/CSFLite Assessment.dc.html` into Django templates. It keeps the prototype's layout.
     - The prototype's stylesheet (`docs/specs/phase-4/ux/_ds/industry-1a6a2978-c340-43c3-a61b-e37dc5114868/styles.css`) is copied unchanged to `csflite/assessments/static/assessments/styles.css`.
     - The prototype's React runtime (`support.js`, `_ds_bundle.js`) is not copied. CO-16 bans a JavaScript framework.
-    - No new sample data is written. All mock content sits in `csflite/assessments/mock.py`, copied from the prototype.
+    - The questions come from `csf_lookup.csv` through the loader built at the start of step 4 (CO-7, ADR-0004). The prototype's `CORE` rows are not copied (CHK-0010 F-4). So the screens show the lookup's wording from the start, including ID.AM-01, whose question differs in the prototype.
+    - No new sample data is written. The rest of the mock content sits in `csflite/assessments/mock.py`, copied from the prototype. It holds no reference data.
     - The prototype's SOC 2 and HIPAA tracks are left out (NG-1).
     - Where the prototype breaks a contract, the contract wins (design §16). The mock computes no score (CO-3).
     - Every mocked screen shows a "Prototype content" banner.
-    - The mock is a build aid, not a deliverable. It is fully removed in step 9.
+    - The mock is a build aid, not a deliverable. It is fully removed in step 8.
 
 ## The mock pieces
 
-`csflite/assessments/mock.py` holds five named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
+`csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
 
 | Piece | What it holds | Removed by |
 |---|---|---|
-| `MOCK_SCOPE` | The prototype's sample organization name (`Acme Health Systems`) and one fixed placeholder assessment ID that the Scope screen links to | T-33 |
-| `MOCK_QUESTIONS` | The prototype's 25 `CORE` rows, unchanged: function, ID, name, question, evidence prompt, weight | T-37 |
-| `MOCK_FORMS` | The flag that makes Yes / Partial / No and Next inert, so nothing is saved | T-42 |
-| `MOCK_RESULTS` | Placeholder (`—`) for every figure on the Results screen | T-49 |
-| `MOCK_EXPORTS` | The flag that disables the two export buttons | T-53 |
+| `MOCK_SCOPE` | The prototype's sample organization name (`Acme Health Systems`) and one fixed placeholder assessment ID that the Scope screen links to | T-36 |
+| `MOCK_FORMS` | The flag that makes Yes / Partial / No and Next inert, so nothing is saved | T-40 |
+| `MOCK_RESULTS` | Placeholder (`—`) for every figure on the Results screen | T-47 |
+| `MOCK_EXPORTS` | The flag that disables the two export buttons | T-51 |
 
-T-55 then deletes `mock.py` and the banner.
-
-The prototype's `CORE` rows match `csf_lookup.csv` in every ID, name, evidence prompt and weight. One question differs: ID.AM-01. T-37 makes the screen show the lookup's wording.
+T-53 then deletes `mock.py` and the banner.
 
 Mock routes use the design's route shapes (§13). While `MOCK_SCOPE` exists, the `<id>` in `/assessments/<id>/...` is not looked up.
 
@@ -82,20 +80,20 @@ The mock has no pytest tests. It is deleted later, and a test cannot change afte
 
 ## Files this plan changes outside code
 
-Only these files in `docs/`, plus the two root files listed, may change. T-83 checks it. A reviewer's review saved as a new `CHK` record in `docs/specs/checks/` is always allowed.
+Only these files in `docs/`, plus the two root files listed, may change. T-81 checks it. A reviewer's review saved as a new `CHK` record in `docs/specs/checks/` is always allowed.
 
 | File | Task |
 |---|---|
-| `docs/specs/standards.md` | T-1, T-2, T-3, T-82 |
-| `docs/specs/standards-gaps.md` | T-1, T-2, T-78 |
+| `docs/specs/standards.md` | T-1, T-2, T-3, T-80 |
+| `docs/specs/standards-gaps.md` | T-1, T-2, T-76 |
 | `docs/specs/phase-4/web-interface-scope.md` | T-1 |
 | `docs/specs/phase-4/phase-4-web-interface.md` | T-1 |
 | `docs/specs/architecture.md` | T-4, T-15 |
-| `docs/specs/csflite-spec-brief.md` | T-78 |
-| `docs/GETTING_STARTED.md` | T-79 |
-| `docs/CONTRIBUTING.md` | T-80 |
-| `README.md` | T-80 |
-| `AGENTS.md` | T-81 |
+| `docs/specs/csflite-spec-brief.md` | T-76 |
+| `docs/GETTING_STARTED.md` | T-77 |
+| `docs/CONTRIBUTING.md` | T-78 |
+| `README.md` | T-78 |
+| `AGENTS.md` | T-79 |
 
 ## Steps and demos
 
@@ -125,16 +123,17 @@ Only these files in `docs/`, plus the two root files listed, may change. T-83 ch
 - Local mode: no redirect, no HSTS.
 - The container refuses to start when `CSFLITE_ALLOWED_HOSTS` holds a non-loopback host and public mode is off, and when debug is on in public mode.
 
-### Step 4 — Mock UX from the prototype (T-25 to T-30)
+### Step 4 — Mock UX from the prototype (T-25 to T-33)
 
 **Demo.**
+- `csf_lookup.csv` is loaded once at startup from `CSFLITE_CSF_LOOKUP`. With a broken lookup file, the app behaves as G-18 decides.
 - The placeholder page links to the Scope screen. It looks like the prototype's Step 01 screen, with "25 questions · 6 screens".
-- Start leads to six section screens: Govern, Identify, Protect, Detect, Respond, Recover. Each shows the prototype's questions, Yes / Partial / No, the progress bar and the section strip.
+- Start leads to six section screens: Govern, Identify, Protect, Detect, Respond, Recover. Each shows its questions from `csf_lookup.csv`, with the lookup's wording for ID.AM-01, Yes / Partial / No, the progress bar and the section strip.
 - The last section leads to the Results screen layout, with `—` for every figure and disabled export buttons.
 - Every screen shows the "Prototype content" banner. Nothing is saved.
 - In public mode, every screen still needs the login.
 
-### Step 5 — Assessments (T-31 to T-34)
+### Step 5 — Assessments (T-34 to T-37)
 
 **Mock piece removed:** `MOCK_SCOPE`.
 
@@ -142,17 +141,9 @@ Only these files in `docs/`, plus the two root files listed, may change. T-83 ch
 - `/` lists assessments. It starts empty.
 - The Scope screen asks for an organization name and creates a real assessment.
 - The assessment is still listed after a restart. An unknown assessment ID gets a 404.
+- Its section screens show the 25 rows of `csf_lookup.csv`.
 
-### Step 6 — Real questions (T-35 to T-39)
-
-**Mock piece removed:** `MOCK_QUESTIONS`.
-
-**Demo.**
-- The section screens show the 25 rows of `csf_lookup.csv`, loaded once at startup.
-- ID.AM-01 shows the lookup's question wording, not the prototype's.
-- With a broken lookup file, the app behaves as G-18 decides.
-
-### Step 7 — Saving answers (T-40 to T-43)
+### Step 6 — Saving answers (T-38 to T-41)
 
 **Mock piece removed:** `MOCK_FORMS`.
 
@@ -160,7 +151,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-83 ch
 - Answer a section. Next with a blank answer is blocked with an error. The other answers stay.
 - Notes are saved. Answers and notes survive a container restart. The list shows progress.
 
-### Step 8 — Results (T-44 to T-51)
+### Step 7 — Results (T-42 to T-49)
 
 **Mock piece removed:** `MOCK_RESULTS`.
 
@@ -168,7 +159,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-83 ch
 - Finish an assessment. The Results screen shows coverage %, severity counts, coverage per CSF group and the gap heatmap.
 - Change a weight in `csf_lookup.csv`, rebuild and restart. The old result does not change. A new assessment uses the new weight.
 
-### Step 9 — Exports and the parity gate (T-52 to T-56)
+### Step 8 — Exports and the parity gate (T-50 to T-54)
 
 **Mock piece removed:** `MOCK_EXPORTS`, then the mock module and the banner.
 
@@ -176,7 +167,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-83 ch
 - Download both CSVs. With the golden answers entered, a `diff` against `tests/fixtures/golden/` shows nothing.
 - No code in `csflite/` mentions the mock.
 
-### Step 10 — Evidence files (T-57 to T-64)
+### Step 9 — Evidence files (T-55 to T-62)
 
 New screen part. The prototype has no upload.
 
@@ -188,7 +179,7 @@ New screen part. The prototype has no upload.
 - Results with evidence attached are identical to results without it.
 - In public mode, a download without a login redirects to `/login`.
 
-### Step 11 — CSV import (T-65 to T-69)
+### Step 10 — CSV import (T-63 to T-67)
 
 New screen. The prototype has no import.
 
@@ -196,20 +187,20 @@ New screen. The prototype has no import.
 - Import `tests/fixtures/golden/governance_checklist.csv`. You land on the Results screen. The exports match the golden files byte for byte.
 - Files with a missing row, a repeated row, `yes` in lowercase, or an unknown ID are each rejected with an error that names the subcategories. The assessment list does not change.
 
-### Step 12 — Error page, CI rule checks and the end-to-end run (T-70 to T-73)
+### Step 11 — Error page, CI rule checks and the end-to-end run (T-68 to T-71)
 
 **Demo.**
 - A forced error shows a plain error page with no stack trace.
 - A pull request shows the new CI checks. The end-to-end run passes in the hardened container.
 
-### Step 13 — Retire the CLI (T-74 to T-77)
+### Step 12 — Retire the CLI (T-72 to T-75)
 
 **Demo.**
 - The CLI, `config/path_config.json`, `input/` and `output/` are gone.
 - The full test suite passes, including all three parity tests.
 - `git diff <baseline> -- tools/assess_helpers.py` shows nothing.
 
-### Step 14 — Rewrite the docs (T-78 to T-83)
+### Step 13 — Rewrite the docs (T-76 to T-81)
 
 **Demo.**
 - `docs/GETTING_STARTED.md` works from a fresh clone, up to the Results screen.
@@ -249,90 +240,88 @@ Container tasks call `tests/container/smoke.py <step>`. It starts the container 
 | T-22 | 3 | Compose: mount `./var` at `/data`, pass the new variables. Migrations stay a separate command | `test_compose_data.py` passes | T-21 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-22` | 3 | todo |
 | T-23 | 3 | Extend `smoke.py` with the step 3 demo, including login with a saved cookie, a restart, logout, the HTTPS redirect, HSTS and `Secure` cookies with `X-Forwarded-Proto: https` | `smoke.py 3` exits 0 | T-22 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-23` | 5 | todo |
 | T-24 | 3 | Add the three new variables to `.env.example` | `tests/web/test_env_example.py` passes | T-23 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-24` | 3 | todo |
-| T-25 | 4 | Add WhiteNoise 6.12.0 at an exact version. Copy the prototype stylesheet unchanged to `csflite/assessments/static/assessments/styles.css` | The version is exact. The file matches the prototype's byte for byte. Django's static finder finds it | T-24 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-25` | 3 | todo |
-| T-26 | 4 | Create `csflite/assessments/mock.py` with the five pieces. `MOCK_QUESTIONS` holds the prototype's 25 `CORE` rows unchanged, as a literal list of six-item rows in the same order | The check reads `CORE` from the prototype and compares. All five names exist | T-25 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-26` | 3 | todo |
-| T-27 | 4 | Port the prototype's header and Scope screen to `/assessments/new`, with the banner. Content from `MOCK_SCOPE` and `MOCK_QUESTIONS`. The placeholder page links to it | The page shows "Step 01 — Scope", "25 questions · 6 screens", the six section names and the banner. No page loads `support.js`, `_ds_bundle.js` or React | T-26 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-27` | 5 | todo |
-| T-28 | 4 | Port the Questionnaire screens to `/assessments/<id>/section/1` to `6`: questions from `MOCK_QUESTIONS`, Yes / Partial / No, progress bar, section strip, Back and Next, all inert while `MOCK_FORMS` is set | Each of the six pages shows its rows, the banner and no POST form. Section 7 is a 404 | T-27 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-28` | 5 | todo |
-| T-29 | 4 | Port the Results screen layout to `/assessments/<id>/results`: `—` for every figure, the heatmap table, both export buttons disabled | The page shows the headings, `—` placeholders, the banner and disabled export buttons | T-28 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-29` | 5 | todo |
-| T-30 | 4 | Extend `smoke.py` with the step 4 demo, in local and public mode | `smoke.py 4` exits 0 | T-29 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-30` | 5 | todo |
-| T-31 | 5 | Failing tests: `tests/web/test_assessment_model.py` (UUID key, UTC times, no tenancy fields, lifecycle per G-12); `tests/web/test_assessment_pages.py` (empty list, Scope creates an assessment and opens section 1, blank name rejected, unknown ID 404 on section and results, CSRF) | The tests exist and fail | T-30 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-31` | 3 | todo |
-| T-32 | 5 | Assessment model and migration | `test_assessment_model.py` passes. No missing migrations | T-31 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-32` | 5 | todo |
-| T-33 | 5 | Assessment list at `/`, replacing the placeholder. The Scope screen creates an assessment. IDs are looked up. Delete `MOCK_SCOPE` | `test_assessment_pages.py` passes. `MOCK_SCOPE` is gone; the other four pieces remain | T-32 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-33` | 5 | todo |
-| T-34 | 5 | Extend `smoke.py` with the step 5 demo, including a restart | `smoke.py 5` exits 0 | T-33 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-34` | 5 | todo |
-| T-35 | 6 | Failing tests: `tests/web/test_lookup.py` (loaded once from `CSFLITE_CSF_LOOKUP`, never stored in a model, bad file per G-18); `tests/web/test_questions.py` (each section shows its lookup rows; ID.AM-01 shows the lookup's question; Scope counts come from the lookup) | The tests exist and fail | T-34 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-35` | 3 | todo |
-| T-36 | 6 | Load `csf_lookup.csv` once at startup from `CSFLITE_CSF_LOOKUP` | `test_lookup.py` passes (CO-7) | T-35 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-36` | 5 | todo |
-| T-37 | 6 | Scope and section screens read the lookup. Delete `MOCK_QUESTIONS` | `test_questions.py` passes. `MOCK_QUESTIONS` is gone; the other three pieces remain | T-36 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-37` | 5 | todo |
-| T-38 | 6 | Extend `smoke.py` with the step 6 demo | `smoke.py 6` exits 0 | T-37 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-38` | 5 | todo |
-| T-39 | 6 | Add `CSFLITE_CSF_LOOKUP` to `.env.example` | `tests/web/test_env_example.py` passes | T-38 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-39` | 3 | todo |
-| T-40 | 7 | Failing tests: `tests/web/test_response_model.py` (UUID key, one response per subcategory per assessment, unknown subcategory rejected, cascade delete, no tenancy fields); `tests/web/test_answers.py` (exact responses only, blanks block Next and keep the other answers, nothing defaulted, notes saved, progress shown, CSRF) | The tests exist and fail | T-39 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-40` | 3 | todo |
-| T-41 | 7 | Response model and migration | `test_response_model.py` passes. No missing migrations | T-40 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-41` | 5 | todo |
-| T-42 | 7 | Section screens save answers and notes. Delete `MOCK_FORMS` | `test_answers.py` passes (INV-1, INV-4, F-6). `MOCK_FORMS` is gone; the other two pieces remain | T-41 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-42` | 5 | todo |
-| T-43 | 7 | Extend `smoke.py` with the step 7 demo, including a restart | `smoke.py 7` exits 0 | T-42 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-43` | 5 | todo |
-| T-44 | 8 | Failing tests: `tests/web/test_digest.py`; `tests/web/test_result_model.py` (cannot be updated, per G-3); `tests/web/test_scoring_call.py` (row order, names from the lookup, `assess_helpers` called unchanged, fewer than 25 answers per G-19); `tests/test_report_helpers.py`; `tests/web/test_results_page.py`; `tests/web/test_reweighting.py` | The tests exist and fail | T-43 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-44` | 3 | todo |
-| T-45 | 8 | Compute `lookup_digest`, the SHA-256 of `csf_lookup.csv`, at startup | `test_digest.py` passes | T-44 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-45` | 3 | todo |
-| T-46 | 8 | Result model and migration: both outputs and `lookup_digest`, no updates after save | `test_result_model.py` passes (INV-8, INV-21). No missing migrations | T-45 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-46` | 5 | todo |
-| T-47 | 8 | Scoring call: rows from saved answers, sorted by subcategory ID descending, names from the lookup, `assess_helpers` called unchanged, Result saved | `test_scoring_call.py` passes (CO-3, CO-6) | T-46 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-47` | 5 | todo |
-| T-48 | 8 | `tools/report_helpers.py`: coverage % (earned weight ÷ total weight), coverage per CSF group, severity counts. Pure functions | `tests/test_report_helpers.py` passes (CO-10) | T-47 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-48` | 5 | todo |
-| T-49 | 8 | Results screen shows the saved Result, never re-scored. Start over link. Delete `MOCK_RESULTS` | `test_results_page.py` passes. `MOCK_RESULTS` is gone; `MOCK_EXPORTS` remains | T-48 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-49` | 5 | todo |
-| T-50 | 8 | Reweighting: a past Result does not change when the lookup changes | `test_reweighting.py` passes (SC-4) | T-49 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-50` | 5 | todo |
-| T-51 | 8 | Extend `smoke.py` with the step 8 demo | `smoke.py 8` exits 0 | T-50 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-51` | 5 | todo |
-| T-52 | 9 | Failing tests: `tests/web/test_exports.py` (file names, columns, no notes or evidence columns); `tests/web/test_web_golden_pipeline.py` (golden answers entered through the web form give byte-identical exports) | The tests exist and fail | T-51 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-52` | 3 | todo |
-| T-53 | 9 | CSV export route: the saved Result through `write_to_csv()` to a temporary file, streamed back with the exact file names. Delete `MOCK_EXPORTS` | `test_exports.py` passes (CO-9, CO-13). `MOCK_EXPORTS` is gone | T-52 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-53` | 5 | todo |
-| T-54 | 9 | Parity gate | `tests/web/test_web_golden_pipeline.py` passes (SC-2, INV-9) | T-53 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-54` | 5 | todo |
-| T-55 | 9 | Delete `mock.py` and the banner | No file in `csflite/` names `mock` or `Prototype content`. The web tests pass | T-54 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-55` | 3 | todo |
-| T-56 | 9 | Extend `smoke.py` with the step 9 demo: golden answers in the container, both files downloaded and diffed against the fixtures | `smoke.py 9` exits 0 | T-55 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-56` | 5 | todo |
-| T-57 | 10 | Failing tests: `tests/web/test_evidence_storage.py`; `tests/web/test_evidence_upload.py`; `tests/web/test_evidence_download.py`; `tests/web/test_evidence_remove.py`; `tests/web/test_evidence_parity.py` | The tests exist and fail | T-56 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-57` | 3 | todo |
-| T-58 | 10 | Evidence model and migration. Storage under `CSFLITE_MEDIA_ROOT` as `<assessment id>/<random name>.<ext>`, per G-2. Original name in the database only | `test_evidence_storage.py` passes (INV-12, INV-21). No missing migrations | T-57 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-58` | 5 | todo |
-| T-59 | 10 | Upload beside the evidence prompt: 9 extensions, at most 25 MB, errors keep the answers | `test_evidence_upload.py` passes (INV-3, F-8) | T-58 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-59` | 5 | todo |
-| T-60 | 10 | Download: streamed attachment, safely encoded file name, evidence must belong to the assessment in the URL, login applies, no public media URL | `test_evidence_download.py` passes (INV-11) | T-59 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-60` | 5 | todo |
-| T-61 | 10 | Remove: POST only, deletes row and file. Deleting a response deletes its files | `test_evidence_remove.py` passes (INV-13, INV-22) | T-60 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-61` | 5 | todo |
-| T-62 | 10 | Parity with evidence attached to several questions | `test_evidence_parity.py` passes (SC-5, INV-6) | T-61 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-62` | 5 | todo |
-| T-63 | 10 | Extend `smoke.py` with the step 10 demo | `smoke.py 10` exits 0 | T-62 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-63` | 5 | todo |
-| T-64 | 10 | Add `CSFLITE_MEDIA_ROOT` to `.env.example` | `tests/web/test_env_example.py` passes | T-63 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-64` | 3 | todo |
-| T-65 | 11 | Failing tests: `tests/web/test_import_form.py` (readable CSV, required columns, all 25 exactly once, exact responses, errors name the subcategories); `tests/web/test_import_save.py` (unknown ID rejected by the scoring guard, nothing left after any failure, notes imported, names from the lookup); `tests/web/test_web_import.py` (import parity) | The tests exist and fail | T-64 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-65` | 3 | todo |
-| T-66 | 11 | Import page at `/assessments/import`: organization name and file, with the form checks | `test_import_form.py` passes (INV-1, INV-2, F-7) | T-65 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-66` | 5 | todo |
-| T-67 | 11 | Score and save in one transaction: assessment, answers with notes, Result | `test_import_save.py` passes | T-66 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-67` | 5 | todo |
-| T-68 | 11 | Import parity: the golden checklist imported gives byte-identical exports | `tests/web/test_web_import.py` passes (SC-2) | T-67 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-68` | 5 | todo |
-| T-69 | 11 | Extend `smoke.py` with the step 11 demo | `smoke.py 11` exits 0 | T-68 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-69` | 5 | todo |
-| T-70 | 12 | Failing tests: `tests/web/test_errors.py` (error page without a trace) | The test exists and fails | T-69 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-70` | 3 | todo |
-| T-71 | 12 | Plain error page with no details, per G-17 | `test_errors.py` passes (F-4) | T-70 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-71` | 3 | todo |
-| T-72 | 12 | Code-rule checks in CI, in `tests/ci/check_rules.py` plus Ruff: Ruff bans `boto3` (CO-17) and CLI imports from `tools/` (CO-19); no missing migrations (CO-14); no `package.json` (CO-16); no task-queue packages (CO-18); `CSFLITE_` prefix (CO-8); no compliance claims in exports or reports (INV-29) | `check_rules.py all` and Ruff pass. CI runs both | T-71 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-72` | 5 | todo |
-| T-73 | 12 | End-to-end run in a fresh hardened container: every section, evidence, results, exports diffed against golden, then public mode with login and logout | `smoke.py e2e` exits 0 (SC-1, SC-3) | T-72 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-73` | 5 | todo |
-| T-74 | 13 | Delete `tools/governance_check.py`, `tests/test_governance_check.py`, `config/path_config.json`, `input/` and `output/` | The three parity tests pass first. The files are gone | T-54, T-62, T-68, T-73 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-74` | 3 | todo |
-| T-75 | 13 | Delete `get_paths()`, its `__all__` entry and its two tests | The full test suite passes | T-74 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-75` | 3 | todo |
-| T-76 | 13 | Remove the Ruff ban on CLI imports (CO-19) | Ruff passes. The ban is gone | T-75 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-76` | 3 | todo |
-| T-77 | 13 | Sweep: no code, test or config file names the CLI, `path_config` or `get_paths()`. `assess_helpers.py` matches the baseline | A name search and the baseline diff (CO-4) | T-76 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-77` | 3 | todo |
-| T-78 | 14 | Spec brief: rewrite §2, the §3 path configuration section, §4, §5 with its boundary rules, §6 and §7 for the web app. Closes G-5 | The check confirms the sections no longer describe the CLI | T-77 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-78` | 3 | todo |
-| T-79 | 14 | Rewrite `docs/GETTING_STARTED.md`: `.env`, `docker compose up`, migrate, first assessment, public mode behind a TLS proxy | The check confirms the sections and that the guide uses the same commands as `smoke.py` | T-78 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-79` | 3 | todo |
-| T-80 | 14 | Update `README.md` and `docs/CONTRIBUTING.md` for the web app | The check confirms neither tells anyone to run the CLI | T-79 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-80` | 3 | todo |
-| T-81 | 14 | Rewrite the Architecture section of `AGENTS.md` for the web app and the CO-2 layout | The check confirms the CLI section is gone and the layout is described | T-80 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-81` | 3 | todo |
-| T-82 | 14 | `standards.md`: rows built in this plan move from `unbuilt` to `installed`. CO-19 retired. CO-10 rewritten | The check compares row statuses with this plan | T-81 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-82` | 3 | todo |
-| T-83 | 14 | Confirm that only the files listed in "Files this plan changes outside code" changed | The check compares changed files with the list | T-82 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-83` | 3 | todo |
+| T-25 | 4 | Failing tests: `tests/web/test_lookup.py` (loaded once from `CSFLITE_CSF_LOOKUP`, never stored in a model, bad file per G-18) | The test exists and fails | T-24 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-25` | 3 | todo |
+| T-26 | 4 | Load `csf_lookup.csv` once at startup from `CSFLITE_CSF_LOOKUP` | `test_lookup.py` passes (CO-7) | T-25 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-26` | 5 | todo |
+| T-27 | 4 | Add `CSFLITE_CSF_LOOKUP` to `.env.example` | `tests/web/test_env_example.py` passes | T-26 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-27` | 3 | todo |
+| T-28 | 4 | Add WhiteNoise 6.12.0 at an exact version. Copy the prototype stylesheet unchanged to `csflite/assessments/static/assessments/styles.css` | The version is exact. The file matches the prototype's byte for byte. Django's static finder finds it | T-27 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-28` | 3 | todo |
+| T-29 | 4 | Create `csflite/assessments/mock.py` with the four pieces. It holds no reference data: no subcategory ID, name, question, evidence prompt or weight | All four names exist. `MOCK_QUESTIONS` does not. No subcategory ID appears in the file | T-28 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-29` | 3 | todo |
+| T-30 | 4 | Port the prototype's header and Scope screen to `/assessments/new`, with the banner. Sections and counts come from the lookup, the sample organization from `MOCK_SCOPE`. The placeholder page links to it | The page shows "Step 01 — Scope", "25 questions · 6 screens", the six section names and the banner. No page loads `support.js`, `_ds_bundle.js` or React | T-29 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-30` | 5 | todo |
+| T-31 | 4 | Port the Questionnaire screens to `/assessments/<id>/section/1` to `6`: questions from the lookup, Yes / Partial / No, progress bar, section strip, Back and Next, all inert while `MOCK_FORMS` is set | Each of the six pages shows its lookup rows, the lookup's ID.AM-01 question, the banner and no POST form. Section 7 is a 404 | T-30 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-31` | 5 | todo |
+| T-32 | 4 | Port the Results screen layout to `/assessments/<id>/results`: `—` for every figure, the heatmap table, both export buttons disabled | The page shows the headings, `—` placeholders, the banner and disabled export buttons | T-31 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-32` | 5 | todo |
+| T-33 | 4 | Extend `smoke.py` with the step 4 demo, in local and public mode | `smoke.py 4` exits 0 | T-32 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-33` | 5 | todo |
+| T-34 | 5 | Failing tests: `tests/web/test_assessment_model.py` (UUID key, UTC times, no tenancy fields, lifecycle per G-12); `tests/web/test_assessment_pages.py` (empty list, Scope creates an assessment and opens section 1, blank name rejected, unknown ID 404 on section and results, CSRF, each section shows its lookup rows, ID.AM-01 shows the lookup's question, Scope counts come from the lookup) | The tests exist and fail | T-33 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-34` | 3 | todo |
+| T-35 | 5 | Assessment model and migration | `test_assessment_model.py` passes. No missing migrations | T-34 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-35` | 5 | todo |
+| T-36 | 5 | Assessment list at `/`, replacing the placeholder. The Scope screen creates an assessment. IDs are looked up. Delete `MOCK_SCOPE` | `test_assessment_pages.py` passes. `MOCK_SCOPE` is gone; the other three pieces remain | T-35 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-36` | 5 | todo |
+| T-37 | 5 | Extend `smoke.py` with the step 5 demo, including a restart | `smoke.py 5` exits 0 | T-36 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-37` | 5 | todo |
+| T-38 | 6 | Failing tests: `tests/web/test_response_model.py` (UUID key, one response per subcategory per assessment, unknown subcategory rejected, cascade delete, no tenancy fields); `tests/web/test_answers.py` (exact responses only, blanks block Next and keep the other answers, nothing defaulted, notes saved, progress shown, CSRF) | The tests exist and fail | T-37 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-38` | 3 | todo |
+| T-39 | 6 | Response model and migration | `test_response_model.py` passes. No missing migrations | T-38 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-39` | 5 | todo |
+| T-40 | 6 | Section screens save answers and notes. Delete `MOCK_FORMS` | `test_answers.py` passes (INV-1, INV-4, F-6). `MOCK_FORMS` is gone; the other two pieces remain | T-39 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-40` | 5 | todo |
+| T-41 | 6 | Extend `smoke.py` with the step 6 demo, including a restart | `smoke.py 6` exits 0 | T-40 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-41` | 5 | todo |
+| T-42 | 7 | Failing tests: `tests/web/test_digest.py`; `tests/web/test_result_model.py` (cannot be updated, per G-3); `tests/web/test_scoring_call.py` (row order, names from the lookup, `assess_helpers` called unchanged, fewer than 25 answers per G-19); `tests/test_report_helpers.py`; `tests/web/test_results_page.py`; `tests/web/test_reweighting.py` | The tests exist and fail | T-41 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-42` | 3 | todo |
+| T-43 | 7 | Compute `lookup_digest`, the SHA-256 of `csf_lookup.csv`, at startup | `test_digest.py` passes | T-42 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-43` | 3 | todo |
+| T-44 | 7 | Result model and migration: both outputs and `lookup_digest`, no updates after save | `test_result_model.py` passes (INV-8, INV-21). No missing migrations | T-43 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-44` | 5 | todo |
+| T-45 | 7 | Scoring call: rows from saved answers, sorted by subcategory ID descending, names from the lookup, `assess_helpers` called unchanged, Result saved | `test_scoring_call.py` passes (CO-3, CO-6) | T-44 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-45` | 5 | todo |
+| T-46 | 7 | `tools/report_helpers.py`: coverage % (earned weight ÷ total weight), coverage per CSF group, severity counts. Pure functions | `tests/test_report_helpers.py` passes (CO-10) | T-45 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-46` | 5 | todo |
+| T-47 | 7 | Results screen shows the saved Result, never re-scored. Start over link. Delete `MOCK_RESULTS` | `test_results_page.py` passes. `MOCK_RESULTS` is gone; `MOCK_EXPORTS` remains | T-46 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-47` | 5 | todo |
+| T-48 | 7 | Reweighting: a past Result does not change when the lookup changes | `test_reweighting.py` passes (SC-4) | T-47 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-48` | 5 | todo |
+| T-49 | 7 | Extend `smoke.py` with the step 7 demo | `smoke.py 7` exits 0 | T-48 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-49` | 5 | todo |
+| T-50 | 8 | Failing tests: `tests/web/test_exports.py` (file names, columns, no notes or evidence columns); `tests/web/test_web_golden_pipeline.py` (golden answers entered through the web form give byte-identical exports) | The tests exist and fail | T-49 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-50` | 3 | todo |
+| T-51 | 8 | CSV export route: the saved Result through `write_to_csv()` to a temporary file, streamed back with the exact file names. Delete `MOCK_EXPORTS` | `test_exports.py` passes (CO-9, CO-13). `MOCK_EXPORTS` is gone | T-50 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-51` | 5 | todo |
+| T-52 | 8 | Parity gate | `tests/web/test_web_golden_pipeline.py` passes (SC-2, INV-9) | T-51 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-52` | 5 | todo |
+| T-53 | 8 | Delete `mock.py` and the banner | No file in `csflite/` names `mock` or `Prototype content`. The web tests pass | T-52 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-53` | 3 | todo |
+| T-54 | 8 | Extend `smoke.py` with the step 8 demo: golden answers in the container, both files downloaded and diffed against the fixtures | `smoke.py 8` exits 0 | T-53 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-54` | 5 | todo |
+| T-55 | 9 | Failing tests: `tests/web/test_evidence_storage.py`; `tests/web/test_evidence_upload.py`; `tests/web/test_evidence_download.py`; `tests/web/test_evidence_remove.py`; `tests/web/test_evidence_parity.py` | The tests exist and fail | T-54 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-55` | 3 | todo |
+| T-56 | 9 | Evidence model and migration. Storage under `CSFLITE_MEDIA_ROOT` as `<assessment id>/<random name>.<ext>`, per G-2. Original name in the database only | `test_evidence_storage.py` passes (INV-12, INV-21). No missing migrations | T-55 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-56` | 5 | todo |
+| T-57 | 9 | Upload beside the evidence prompt: 9 extensions, at most 25 MB, errors keep the answers | `test_evidence_upload.py` passes (INV-3, F-8) | T-56 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-57` | 5 | todo |
+| T-58 | 9 | Download: streamed attachment, safely encoded file name, evidence must belong to the assessment in the URL, login applies, no public media URL | `test_evidence_download.py` passes (INV-11) | T-57 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-58` | 5 | todo |
+| T-59 | 9 | Remove: POST only, deletes row and file. Deleting a response deletes its files | `test_evidence_remove.py` passes (INV-13, INV-22) | T-58 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-59` | 5 | todo |
+| T-60 | 9 | Parity with evidence attached to several questions | `test_evidence_parity.py` passes (SC-5, INV-6) | T-59 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-60` | 5 | todo |
+| T-61 | 9 | Extend `smoke.py` with the step 9 demo | `smoke.py 9` exits 0 | T-60 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-61` | 5 | todo |
+| T-62 | 9 | Add `CSFLITE_MEDIA_ROOT` to `.env.example` | `tests/web/test_env_example.py` passes | T-61 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-62` | 3 | todo |
+| T-63 | 10 | Failing tests: `tests/web/test_import_form.py` (readable CSV, required columns, all 25 exactly once, exact responses, errors name the subcategories); `tests/web/test_import_save.py` (unknown ID rejected by the scoring guard, nothing left after any failure, notes imported, names from the lookup); `tests/web/test_web_import.py` (import parity) | The tests exist and fail | T-62 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-63` | 3 | todo |
+| T-64 | 10 | Import page at `/assessments/import`: organization name and file, with the form checks | `test_import_form.py` passes (INV-1, INV-2, F-7) | T-63 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-64` | 5 | todo |
+| T-65 | 10 | Score and save in one transaction: assessment, answers with notes, Result | `test_import_save.py` passes | T-64 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-65` | 5 | todo |
+| T-66 | 10 | Import parity: the golden checklist imported gives byte-identical exports | `tests/web/test_web_import.py` passes (SC-2) | T-65 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-66` | 5 | todo |
+| T-67 | 10 | Extend `smoke.py` with the step 10 demo | `smoke.py 10` exits 0 | T-66 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-67` | 5 | todo |
+| T-68 | 11 | Failing tests: `tests/web/test_errors.py` (error page without a trace) | The test exists and fails | T-67 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-68` | 3 | todo |
+| T-69 | 11 | Plain error page with no details, per G-17 | `test_errors.py` passes (F-4) | T-68 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-69` | 3 | todo |
+| T-70 | 11 | Code-rule checks in CI, in `tests/ci/check_rules.py` plus Ruff: Ruff bans `boto3` (CO-17) and CLI imports from `tools/` (CO-19); no missing migrations (CO-14); no `package.json` (CO-16); no task-queue packages (CO-18); `CSFLITE_` prefix (CO-8); no compliance claims in exports or reports (INV-29) | `check_rules.py all` and Ruff pass. CI runs both | T-69 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-70` | 5 | todo |
+| T-71 | 11 | End-to-end run in a fresh hardened container: every section, evidence, results, exports diffed against golden, then public mode with login and logout | `smoke.py e2e` exits 0 (SC-1, SC-3) | T-70 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-71` | 5 | todo |
+| T-72 | 12 | Delete `tools/governance_check.py`, `tests/test_governance_check.py`, `config/path_config.json`, `input/` and `output/` | The three parity tests pass first. The files are gone | T-52, T-60, T-66, T-71 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-72` | 3 | todo |
+| T-73 | 12 | Delete `get_paths()`, its `__all__` entry and its two tests | The full test suite passes | T-72 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-73` | 3 | todo |
+| T-74 | 12 | Remove the Ruff ban on CLI imports (CO-19) | Ruff passes. The ban is gone | T-73 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-74` | 3 | todo |
+| T-75 | 12 | Sweep: no code, test or config file names the CLI, `path_config` or `get_paths()`. `assess_helpers.py` matches the baseline | A name search and the baseline diff (CO-4) | T-74 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-75` | 3 | todo |
+| T-76 | 13 | Spec brief: rewrite §2, the §3 path configuration section, §4, §5 with its boundary rules, §6 and §7 for the web app. Closes G-5 | The check confirms the sections no longer describe the CLI | T-75 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-76` | 3 | todo |
+| T-77 | 13 | Rewrite `docs/GETTING_STARTED.md`: `.env`, `docker compose up`, migrate, first assessment, public mode behind a TLS proxy | The check confirms the sections and that the guide uses the same commands as `smoke.py` | T-76 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-77` | 3 | todo |
+| T-78 | 13 | Update `README.md` and `docs/CONTRIBUTING.md` for the web app | The check confirms neither tells anyone to run the CLI | T-77 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-78` | 3 | todo |
+| T-79 | 13 | Rewrite the Architecture section of `AGENTS.md` for the web app and the CO-2 layout | The check confirms the CLI section is gone and the layout is described | T-78 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-79` | 3 | todo |
+| T-80 | 13 | `standards.md`: rows built in this plan move from `unbuilt` to `installed`. CO-19 retired. CO-10 rewritten | The check compares row statuses with this plan | T-79 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-80` | 3 | todo |
+| T-81 | 13 | Confirm that only the files listed in "Files this plan changes outside code" changed | The check compares changed files with the list | T-80 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-81` | 3 | todo |
 
 ## How the tasks cover the scope
 
 | Success criterion | Tasks |
 |---|---|
-| SC-1 An assessment completes end to end in the browser | T-73 |
-| SC-2 Web output is byte-identical to the golden fixtures | T-54, T-68 |
-| SC-3 The container starts from `docker compose up` with no host Python | T-14, T-73 |
-| SC-4 A past result does not change when the lookup is reweighted | T-50 |
-| SC-5 Evidence is reachable only through the app and never changes a score | T-60, T-62 |
+| SC-1 An assessment completes end to end in the browser | T-71 |
+| SC-2 Web output is byte-identical to the golden fixtures | T-52, T-66 |
+| SC-3 The container starts from `docker compose up` with no host Python | T-14, T-71 |
+| SC-4 A past result does not change when the lookup is reweighted | T-48 |
+| SC-5 Evidence is reachable only through the app and never changes a score | T-58, T-60 |
 | SC-6 Public mode refuses to start without a password, and redirects HTTP to HTTPS | T-18, T-21 |
 
 | Deliverable | Tasks |
 |---|---|
-| D-1 Web questionnaire | T-25 to T-43 |
-| D-2 Evidence upload | T-57 to T-64 |
-| D-3 Report and heatmap | T-44 to T-56 |
-| D-4 Persistence | T-18, T-32, T-41, T-46, T-58 |
-| D-5 CSV import | T-65 to T-69 |
+| D-1 Web questionnaire | T-25 to T-41 |
+| D-2 Evidence upload | T-55 to T-62 |
+| D-3 Report and heatmap | T-42 to T-54 |
+| D-4 Persistence | T-18, T-35, T-39, T-44, T-56 |
+| D-5 CSV import | T-63 to T-67 |
 | D-6 Container and local profile | T-8 to T-16 |
-| D-7 Network runs | T-18, T-21, T-79 |
+| D-7 Network runs | T-18, T-21, T-77 |
 | D-8 Public mode | T-17 to T-24 |
-| D-9 Retire the CLI | T-74, T-77 |
-| D-10 Retire path config | T-74, T-75 |
-| D-11 Rewrite spec brief sections | T-78 |
+| D-9 Retire the CLI | T-72, T-75 |
+| D-10 Retire path config | T-72, T-73 |
+| D-11 Rewrite spec brief sections | T-76 |
 
 ## Rules from the standards record
 
@@ -342,53 +331,53 @@ CSFLite has no ruleset. These are the `docs/specs/standards.md` rows the scope c
 |---|---|---|
 | CO-1 Organization data under `./var` at `/data` | T-22 | Compose test, smoke script |
 | CO-2 Django layout | T-1, T-6 | `manage.py check`, layout recorded |
-| CO-3 Scoring only in `assess_helpers.py` | T-1, T-29, T-47, T-48 | Mock computes no figure. Scoring tests, parity tests |
-| CO-4 `assess_helpers.py` unchanged | T-2, T-77 | Baseline diff. Also the gate |
-| CO-5 Intake checks in form and import; unknown ID in scoring | T-42, T-66, T-67 | Answer and import tests |
-| CO-6 Sort rows, names from the lookup | T-47, T-54 | Web parity test |
-| CO-7 Lookup loaded once, never in the database | T-36 | Lookup tests |
-| CO-8 `CSFLITE_` prefix | T-72 | CI check |
-| CO-9 Export file names | T-53 | Export tests |
-| CO-10 Tests mirror `tools/`; web tests in `tests/web/` | T-1, T-48, T-82 | `tests/test_report_helpers.py` exists |
+| CO-3 Scoring only in `assess_helpers.py` | T-1, T-32, T-45, T-46 | Mock computes no figure. Scoring tests, parity tests |
+| CO-4 `assess_helpers.py` unchanged | T-2, T-75 | Baseline diff. Also the gate |
+| CO-5 Intake checks in form and import; unknown ID in scoring | T-40, T-64, T-65 | Answer and import tests |
+| CO-6 Sort rows, names from the lookup | T-45, T-52 | Web parity test |
+| CO-7 Lookup loaded once, never in the database | T-26 | Lookup tests |
+| CO-8 `CSFLITE_` prefix | T-70 | CI check |
+| CO-9 Export file names | T-51 | Export tests |
+| CO-10 Tests mirror `tools/`; web tests in `tests/web/` | T-1, T-46, T-80 | `tests/test_report_helpers.py` exists |
 | CO-11 Black, Ruff, Bandit | Every task | The gate |
-| CO-12 Exact pins | T-4, T-11, T-12, T-15, T-25 | Lock checks |
-| CO-13 Exports written by `write_to_csv()` | T-53 | Export tests, parity tests |
-| CO-14 Every schema change is a migration | T-32, T-41, T-46, T-58, T-72 | No missing migrations |
+| CO-12 Exact pins | T-4, T-11, T-12, T-15, T-28 | Lock checks |
+| CO-13 Exports written by `write_to_csv()` | T-51 | Export tests, parity tests |
+| CO-14 Every schema change is a migration | T-35, T-39, T-44, T-56, T-70 | No missing migrations |
 | CO-15 Checklist template frozen | — | Existing test, in the gate |
-| CO-16 No JavaScript framework or build step | T-27, T-72 | Mock pages load no prototype script. CI check |
-| CO-17 No cloud SDK | T-72 | Ruff ban |
-| CO-18 No task queues | T-72 | Lock file check |
-| CO-19 No CLI imports from `tools/` | T-72, T-76 | Ruff ban, removed after the CLI |
-| CO-20 Variables listed in `.env.example` | T-7, T-16, T-24, T-39, T-64 | `tests/web/test_env_example.py` |
-| INV-1 Exact responses, no blanks, no defaults | T-42, T-66 | Answer and import tests |
-| INV-2 Import: all 25 once, nothing left on failure | T-66, T-67 | Import tests |
-| INV-3 Evidence extensions and size | T-59 | Upload tests |
-| INV-4 Subcategory IDs checked against the lookup | T-41, T-42 | Model and answer tests |
+| CO-16 No JavaScript framework or build step | T-30, T-70 | Mock pages load no prototype script. CI check |
+| CO-17 No cloud SDK | T-70 | Ruff ban |
+| CO-18 No task queues | T-70 | Lock file check |
+| CO-19 No CLI imports from `tools/` | T-70, T-74 | Ruff ban, removed after the CLI |
+| CO-20 Variables listed in `.env.example` | T-7, T-16, T-24, T-27, T-62 | `tests/web/test_env_example.py` |
+| INV-1 Exact responses, no blanks, no defaults | T-40, T-64 | Answer and import tests |
+| INV-2 Import: all 25 once, nothing left on failure | T-64, T-65 | Import tests |
+| INV-3 Evidence extensions and size | T-57 | Upload tests |
+| INV-4 Subcategory IDs checked against the lookup | T-39, T-40 | Model and answer tests |
 | INV-5 Scoring rules | — | Existing tests, in the gate |
-| INV-6 Evidence never affects scoring | T-62 | Parity with evidence |
-| INV-7 A Result needs all 25 answers | T-47 | Scoring tests. Missing rows: G-19 |
-| INV-8 Results never change | T-46, T-50 | Result and reweighting tests |
-| INV-9 Byte-identical exports | T-54, T-62, T-68 | Parity tests |
-| INV-10 Lookup file passes its tests | T-36 | Existing test, in the gate |
+| INV-6 Evidence never affects scoring | T-60 | Parity with evidence |
+| INV-7 A Result needs all 25 answers | T-45 | Scoring tests. Missing rows: G-19 |
+| INV-8 Results never change | T-44, T-48 | Result and reweighting tests |
+| INV-9 Byte-identical exports | T-52, T-60, T-66 | Parity tests |
+| INV-10 Lookup file passes its tests | T-26 | Existing test, in the gate |
 | INV-27 IDs checked against CSWP 29 | T-3 | Test against a CSWP 29 ID list built from the NIST publication |
-| INV-11 Evidence download only through the app | T-60 | Download tests |
-| INV-12 Random storage names | T-58 | Storage tests |
-| INV-13 Remove is a POST and deletes the file | T-61 | Remove tests |
+| INV-11 Evidence download only through the app | T-58 | Download tests |
+| INV-12 Random storage names | T-56 | Storage tests |
+| INV-13 Remove is a POST and deletes the file | T-59 | Remove tests |
 | INV-14 Startup guards | T-9, T-18 | Config and guard tests, smoke script |
 | INV-15 `127.0.0.1` only, loopback hosts, 400 for others | T-8, T-13, T-14 | Compose test, smoke script |
-| INV-17 Login on every page in public mode | T-19, T-30 | Login tests. Mock screens checked in public mode |
+| INV-17 Login on every page in public mode | T-19, T-33 | Login tests. Mock screens checked in public mode |
 | INV-18 Secrets only from the environment, none in history | T-15 | `gitleaks` |
-| INV-19 CSRF on every POST | T-18, T-20, T-33, T-42 | Settings, logout, page and answer tests |
+| INV-19 CSRF on every POST | T-18, T-20, T-36, T-40 | Settings, logout, page and answer tests |
 | INV-20 No debug in public mode | T-18 | Guard tests |
 | INV-30 HTTPS in public mode | T-21 | HTTPS tests |
-| INV-21 UUID keys, UTC times | T-32, T-46, T-58 | Model tests |
-| INV-22 Cascading deletes and file removal | T-41, T-61 | Model and remove tests |
+| INV-21 UUID keys, UTC times | T-35, T-44, T-56 | Model tests |
+| INV-22 Cascading deletes and file removal | T-39, T-59 | Model and remove tests |
 | INV-23 SQLite foreign keys on | T-18 | Database test |
 | INV-24 CI required before merge | — | A GitHub setting. A person checks it (G-16) |
 | INV-25 Migrations never at startup | T-18 | Database test |
 | INV-26 Hardened container | T-12, T-14 | Dockerfile check, smoke script |
 | INV-28 No critical vulnerable dependency | T-15 | `osv-scanner` |
-| INV-29 No compliance claims | T-72 | CI check |
+| INV-29 No compliance claims | T-70 | CI check |
 
 ## Not in this plan
 
@@ -417,16 +406,16 @@ Settle each before the step it blocks. Each names the task it affects.
 | OI-4 | Cookie flags beyond `Secure`, and session lifetime | Decide before step 3 | 3 | T-18, T-21 |
 | OI-5 | Login rate limit | Decide before step 3 | 3 | T-19 |
 | F-12 | What happens on a wrong password | Decide before step 3 | 3 | T-19 |
-| MOCK-1 | The mock has no pytest tests, because a test cannot change after its hash is taken and the mock is deleted. Its checks live in the check script | Accept | 4 | T-25 to T-30 |
-| G-22 | Files per response, upload memory settings, import file size, list pagination | Decide before step 5 | 5 | T-33, T-59, T-66 |
-| G-12 | When an assessment's status changes, whether a finished one can be edited, when a Result is created | Decide before step 5 | 5 | T-32, T-47, T-67 |
-| G-18 | What happens if `csf_lookup.csv` is bad at startup | Refuse to start | 6 | T-36 |
-| G-3 | One Result per assessment, or many | Follow the schema: many, the latest counts | 8 | T-46 |
-| G-19 | Results requested with fewer than 25 answers | Refuse, and name the missing subcategories | 8 | T-47 |
-| G-2 | Evidence storage path | Follow the design: `<assessment id>/<random name>.<ext>` | 10 | T-58 |
-| G-11 | Transactions for import and evidence removal | Import in one transaction. Delete the row, then the file | 10 | T-61, T-67 |
-| OI-6 | Upload checks beyond the extension | Decide before step 10 | 10 | T-59 |
-| G-17 | Error page, and behaviour when the database is unreachable | A plain 500 page with no details | 12 | T-71 |
+| MOCK-1 | The mock has no pytest tests, because a test cannot change after its hash is taken and the mock is deleted. Its checks live in the check script | Accept | 4 | T-28 to T-33 |
+| G-22 | Files per response, upload memory settings, import file size, list pagination | Decide before step 5 | 5 | T-36, T-57, T-64 |
+| G-12 | When an assessment's status changes, whether a finished one can be edited, when a Result is created | Decide before step 5 | 5 | T-35, T-45, T-65 |
+| G-18 | What happens if `csf_lookup.csv` is bad at startup | Refuse to start | 4 | T-26 |
+| G-3 | One Result per assessment, or many | Follow the schema: many, the latest counts | 7 | T-44 |
+| G-19 | Results requested with fewer than 25 answers | Refuse, and name the missing subcategories | 7 | T-45 |
+| G-2 | Evidence storage path | Follow the design: `<assessment id>/<random name>.<ext>` | 9 | T-56 |
+| G-11 | Transactions for import and evidence removal | Import in one transaction. Delete the row, then the file | 9 | T-59, T-65 |
+| OI-6 | Upload checks beyond the extension | Decide before step 9 | 9 | T-57 |
+| G-17 | Error page, and behaviour when the database is unreachable | A plain 500 page with no details | 11 | T-69 |
 | OI-13 | CI actions pinned by tag, not commit | Decide before step 2 | 2 | T-15 |
-| SC-1 tool | End-to-end run with Django's test client or a real browser | Python's standard library against the container. There is no JavaScript to test | 12 | T-73 |
+| SC-1 tool | End-to-end run with Django's test client or a real browser | Python's standard library against the container. There is no JavaScript to test | 11 | T-71 |
 | G-16 | Making CI a required check is a GitHub setting | A person checks it | — | INV-24 |

@@ -270,6 +270,14 @@ def files_gone(*paths):
             fail(f"{p} still exists")
 
 
+def no_key_value(*paths):
+    """No file assigns a string literal as the secret key (decision 23)."""
+    pat = r"""(?i)(SECRET_KEY|CSFLITE_SECRET_KEY)["']?\s*[:=,]\s*["'][^"'\s]{4,}["']"""
+    for p in paths:
+        if re.search(pat, read(p)):
+            fail(f"{p} holds a secret key value")
+
+
 def workflows():
     return "\n".join(read(p) for p in glob.glob(".github/workflows/*.y*ml"))
 
@@ -357,6 +365,8 @@ if task == "T-6":
     if r.returncode != 0:
         fail("manage.py check failed\n" + r.stderr[-1000:])
     tests_pass("tests/web/test_startup.py")
+    no_key_value("csflite/settings.py", "csflite/settings_test.py")
+    need(read("csflite/settings_test.py"), r"secrets\.token_", "test settings do not generate a random key")
     ok()
 
 if task == "T-7":
@@ -405,6 +415,8 @@ if task == "T-13":
 
 if task == "T-14":
     smoke(2)
+    no_key_value("tests/container/smoke.py")
+    need(read("tests/container/smoke.py"), r"secrets\.token_", "smoke.py does not generate a random key")
     w = workflows()
     need(w, r"docker (compose )?build|docker/build-push-action", "no CI job builds the image")
     need(w, r"tests/container/smoke\.py", "no CI job runs the smoke script")

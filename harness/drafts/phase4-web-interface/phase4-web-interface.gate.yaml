@@ -1,0 +1,22 @@
+# System-wide checks for plan phase4-web-interface. Run every round.
+# Web tests are not in the gate: a step's tests are written to fail first, so each task's check runs them instead.
+# Container checks are not in the gate: they need Docker and run in each step's smoke task.
+gate:
+  - id: G-1
+    what: Black formatting
+    command: "poetry run black --check ."
+  - id: G-2
+    what: Ruff lint
+    command: "poetry run ruff check ."
+  - id: G-3
+    what: Bandit, HIGH severity
+    command: "poetry run bandit -r . -x .venv,venv,build,dist,docs,migrations --severity-level high"
+  - id: G-4
+    what: Scoring, golden pipeline and reference data tests still pass
+    command: "poetry run pytest tests/test_assess_helpers.py tests/test_golden_pipeline.py tests/test_csf_lookup_data.py"
+  - id: G-5
+    what: tools/assess_helpers.py unchanged since the baseline commit (CO-4)
+    command: "bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh gate-baseline"
+  - id: G-6
+    what: Only the planned files changed under docs/ and the two root docs
+    command: "bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh gate-docs"

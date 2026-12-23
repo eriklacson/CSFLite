@@ -1,7 +1,7 @@
 ---
 plan: phase4-web-interface
 scope_doc: docs/specs/phase-4/web-interface-scope.md
-status: draft
+status: approved
 round_limit: 5
 ---
 

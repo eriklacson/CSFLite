@@ -25,7 +25,7 @@ DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside
     "docs/specs/standards-gaps.md": {"T-1", "T-2", "T-78"},
     "docs/specs/phase-4/web-interface-scope.md": {"T-1"},
     "docs/specs/phase-4/phase-4-web-interface.md": {"T-1"},
-    "docs/specs/architecture.md": {"T-4", "T-72"},
+    "docs/specs/architecture.md": {"T-4", "T-15"},
     "docs/specs/csflite-spec-brief.md": {"T-78"},
     "docs/GETTING_STARTED.md": {"T-79"},
     "docs/CONTRIBUTING.md": {"T-80"},
@@ -411,49 +411,59 @@ if task == "T-14":
     ok()
 
 if task == "T-15":
+    w = workflows()
+    need(w, r"osv-scanner", "CI has no osv-scanner job")
+    need(w, r"gitleaks", "CI has no gitleaks job")
+    need(w, r"(?i)poetry[=@ ]=?\d+\.\d+|POETRY_VERSION", "CI does not pin Poetry")
+    a = read("docs/specs/architecture.md")
+    need(a, r"osv-scanner", "architecture.md §3 does not list osv-scanner")
+    need(a, r"gitleaks", "architecture.md §3 does not list gitleaks")
+    ok()
+
+if task == "T-16":
     env_listed("PORT")
     ok()
 
 
 # --- step 3: database and authentication ---------------------------------------------------------
 
-if task == "T-16":
+if task == "T-17":
     tests_fail("tests/web/test_guards.py", "tests/web/test_database.py", "tests/web/test_login.py",
                "tests/web/test_logout.py", "tests/web/test_compose_data.py", "tests/web/test_https.py")
     ok()
 
-if task == "T-17":
+if task == "T-18":
     tests_pass("tests/web/test_guards.py", "tests/web/test_database.py")
     ok()
 
-if task == "T-18":
+if task == "T-19":
     tests_pass("tests/web/test_login.py")
     ok()
 
-if task == "T-19":
+if task == "T-20":
     tests_pass("tests/web/test_logout.py")
     ok()
 
-if task == "T-20":
+if task == "T-21":
     tests_pass("tests/web/test_https.py")
     ok()
 
-if task == "T-21":
+if task == "T-22":
     tests_pass("tests/web/test_compose_data.py")
     ok()
 
-if task == "T-22":
+if task == "T-23":
     smoke(3)
     ok()
 
-if task == "T-23":
+if task == "T-24":
     env_listed("CSFLITE_PUBLIC", "CSFLITE_PASSWORD", "CSFLITE_ALLOWED_HOSTS")
     ok()
 
 
 # --- step 4: mock UX from the prototype ----------------------------------------------------------
 
-if task == "T-24":
+if task == "T-25":
     exact_pin("whitenoise", "6.12.0")
     lock_ok()
     if Path(APP_CSS).read_bytes() != Path(PROTO_CSS).read_bytes():
@@ -466,7 +476,7 @@ if task == "T-24":
     need(read("csflite/settings.py"), r"whitenoise", "settings do not use WhiteNoise")
     ok()
 
-if task == "T-25":
+if task == "T-26":
     names = mock_names()
     for p in PIECES:
         if p not in names:
@@ -479,7 +489,7 @@ if task == "T-25":
         fail("MOCK_QUESTIONS does not match the prototype's CORE rows")
     ok()
 
-if task == "T-26":
+if task == "T-27":
     body = page("/assessments/new")
     for text in ("Step 01 — Scope", "25 questions · 6 screens", BANNER, *FUNCTIONS):
         if text not in body:
@@ -490,7 +500,7 @@ if task == "T-26":
     no_prototype_script(home, "/")
     ok()
 
-if task == "T-27":
+if task == "T-28":
     aid = uuid.uuid4()
     core = prototype_core()
     for n, fn in enumerate(FUNCTIONS, 1):
@@ -507,7 +517,7 @@ if task == "T-27":
     page(f"/assessments/{aid}/section/7", status=404)
     ok()
 
-if task == "T-28":
+if task == "T-29":
     path = f"/assessments/{uuid.uuid4()}/results"
     body = page(path)
     for text in (BANNER, "—"):
@@ -522,139 +532,139 @@ if task == "T-28":
     no_prototype_script(body, path)
     ok()
 
-if task == "T-29":
+if task == "T-30":
     smoke(4)
     ok()
 
 
 # --- step 5: assessments -------------------------------------------------------------------------
 
-if task == "T-30":
+if task == "T-31":
     tests_fail("tests/web/test_assessment_model.py", "tests/web/test_assessment_pages.py")
     ok()
 
-if task == "T-31":
+if task == "T-32":
     tests_pass("tests/web/test_assessment_model.py")
     migrations_clean()
     ok()
 
-if task == "T-32":
+if task == "T-33":
     tests_pass("tests/web/test_assessment_pages.py")
     mock_left("MOCK_SCOPE")
     code_names("MOCK_SCOPE")
     ok()
 
-if task == "T-33":
+if task == "T-34":
     smoke(5)
     ok()
 
 
 # --- step 6: real questions ----------------------------------------------------------------------
 
-if task == "T-34":
+if task == "T-35":
     tests_fail("tests/web/test_lookup.py", "tests/web/test_questions.py")
     ok()
 
-if task == "T-35":
+if task == "T-36":
     tests_pass("tests/web/test_lookup.py")
     ok()
 
-if task == "T-36":
+if task == "T-37":
     tests_pass("tests/web/test_questions.py")
     mock_left("MOCK_SCOPE", "MOCK_QUESTIONS")
     code_names("MOCK_QUESTIONS")
     ok()
 
-if task == "T-37":
+if task == "T-38":
     smoke(6)
     ok()
 
-if task == "T-38":
+if task == "T-39":
     env_listed("CSFLITE_CSF_LOOKUP")
     ok()
 
 
 # --- step 7: saving answers ----------------------------------------------------------------------
 
-if task == "T-39":
+if task == "T-40":
     tests_fail("tests/web/test_response_model.py", "tests/web/test_answers.py")
     ok()
 
-if task == "T-40":
+if task == "T-41":
     tests_pass("tests/web/test_response_model.py")
     migrations_clean()
     ok()
 
-if task == "T-41":
+if task == "T-42":
     tests_pass("tests/web/test_answers.py")
     mock_left("MOCK_SCOPE", "MOCK_QUESTIONS", "MOCK_FORMS")
     code_names("MOCK_FORMS")
     ok()
 
-if task == "T-42":
+if task == "T-43":
     smoke(7)
     ok()
 
 
 # --- step 8: results -----------------------------------------------------------------------------
 
-if task == "T-43":
+if task == "T-44":
     tests_fail("tests/web/test_digest.py", "tests/web/test_result_model.py", "tests/web/test_scoring_call.py",
                "tests/test_report_helpers.py", "tests/web/test_results_page.py", "tests/web/test_reweighting.py")
     ok()
 
-if task == "T-44":
+if task == "T-45":
     tests_pass("tests/web/test_digest.py")
     ok()
 
-if task == "T-45":
+if task == "T-46":
     tests_pass("tests/web/test_result_model.py")
     migrations_clean()
     ok()
 
-if task == "T-46":
+if task == "T-47":
     tests_pass("tests/web/test_scoring_call.py")
     ok()
 
-if task == "T-47":
+if task == "T-48":
     if not Path("tools/report_helpers.py").is_file():
         fail("tools/report_helpers.py not found")
     tests_pass("tests/test_report_helpers.py")
     ok()
 
-if task == "T-48":
+if task == "T-49":
     tests_pass("tests/web/test_results_page.py")
     mock_left("MOCK_SCOPE", "MOCK_QUESTIONS", "MOCK_FORMS", "MOCK_RESULTS")
     code_names("MOCK_RESULTS")
     ok()
 
-if task == "T-49":
+if task == "T-50":
     tests_pass("tests/web/test_reweighting.py")
     ok()
 
-if task == "T-50":
+if task == "T-51":
     smoke(8)
     ok()
 
 
 # --- step 9: exports and the parity gate ---------------------------------------------------------
 
-if task == "T-51":
+if task == "T-52":
     tests_fail("tests/web/test_exports.py", "tests/web/test_web_golden_pipeline.py")
     ok()
 
-if task == "T-52":
+if task == "T-53":
     tests_pass("tests/web/test_exports.py")
     if "MOCK_EXPORTS" in mock_names():
         fail(f"MOCK_EXPORTS is still in {MOCK}")
     code_names("MOCK_EXPORTS")
     ok()
 
-if task == "T-53":
+if task == "T-54":
     tests_pass("tests/web/test_web_golden_pipeline.py")
     ok()
 
-if task == "T-54":
+if task == "T-55":
     files_gone(MOCK)
     for pat in ("mock", BANNER):
         r = run("git", "grep", "--untracked", "-n", "-I", "-i", pat, "--", "csflite")
@@ -663,83 +673,83 @@ if task == "T-54":
     tests_pass("tests/web")
     ok()
 
-if task == "T-55":
+if task == "T-56":
     smoke(9)
     ok()
 
 
 # --- step 10: evidence files ---------------------------------------------------------------------
 
-if task == "T-56":
+if task == "T-57":
     tests_fail("tests/web/test_evidence_storage.py", "tests/web/test_evidence_upload.py",
                "tests/web/test_evidence_download.py", "tests/web/test_evidence_remove.py",
                "tests/web/test_evidence_parity.py")
     ok()
 
-if task == "T-57":
+if task == "T-58":
     tests_pass("tests/web/test_evidence_storage.py")
     migrations_clean()
     ok()
 
-if task == "T-58":
+if task == "T-59":
     tests_pass("tests/web/test_evidence_upload.py")
     ok()
 
-if task == "T-59":
+if task == "T-60":
     tests_pass("tests/web/test_evidence_download.py")
     ok()
 
-if task == "T-60":
+if task == "T-61":
     tests_pass("tests/web/test_evidence_remove.py")
     ok()
 
-if task == "T-61":
+if task == "T-62":
     tests_pass("tests/web/test_evidence_parity.py")
     ok()
 
-if task == "T-62":
+if task == "T-63":
     smoke(10)
     ok()
 
-if task == "T-63":
+if task == "T-64":
     env_listed("CSFLITE_MEDIA_ROOT")
     ok()
 
 
 # --- step 11: CSV import -------------------------------------------------------------------------
 
-if task == "T-64":
+if task == "T-65":
     tests_fail("tests/web/test_import_form.py", "tests/web/test_import_save.py", "tests/web/test_web_import.py")
     ok()
 
-if task == "T-65":
+if task == "T-66":
     tests_pass("tests/web/test_import_form.py")
     ok()
 
-if task == "T-66":
+if task == "T-67":
     tests_pass("tests/web/test_import_save.py")
     ok()
 
-if task == "T-67":
+if task == "T-68":
     tests_pass("tests/web/test_web_import.py")
     ok()
 
-if task == "T-68":
+if task == "T-69":
     smoke(11)
     ok()
 
 
 # --- step 12: error page, CI guards, end-to-end -----------------------------------------------------
 
-if task == "T-69":
+if task == "T-70":
     tests_fail("tests/web/test_errors.py")
     ok()
 
-if task == "T-70":
+if task == "T-71":
     tests_pass("tests/web/test_errors.py")
     ok()
 
-if task == "T-71":
+if task == "T-72":
     pp = read("pyproject.toml")
     need(pp, r"banned-api", "Ruff has no banned-api rules")
     need(pp, r'"boto3"', "Ruff does not ban boto3 (CO-17)")
@@ -750,16 +760,6 @@ if task == "T-71":
     if r.returncode != 0:
         fail("check_rules.py all fails\n" + r.stdout[-1500:])
     need(workflows(), r"tests/ci/check_rules\.py", "CI does not run check_rules.py")
-    ok()
-
-if task == "T-72":
-    w = workflows()
-    need(w, r"osv-scanner", "CI has no osv-scanner job")
-    need(w, r"gitleaks", "CI has no gitleaks job")
-    need(w, r"(?i)poetry[=@ ]=?\d+\.\d+|POETRY_VERSION", "CI does not pin Poetry")
-    a = read("docs/specs/architecture.md")
-    need(a, r"osv-scanner", "architecture.md §3 does not list osv-scanner")
-    need(a, r"gitleaks", "architecture.md §3 does not list gitleaks")
     ok()
 
 if task == "T-73":
@@ -816,7 +816,7 @@ if task == "T-78":
         refuse(s, CLI, f"brief §{n} still describes the CLI")
     refuse(section(b, r"## 3\."), r"path_config\.json", "brief §3 still has the path configuration contract")
     need(row("docs/specs/standards-gaps.md", "G-5"), r"RESOLVED", "G-5 not marked RESOLVED")
-    docs_only({"T-1", "T-2", "T-3", "T-4", "T-72", "T-78"})
+    docs_only({"T-1", "T-2", "T-3", "T-4", "T-15", "T-78"})
     ok()
 
 if task == "T-79":

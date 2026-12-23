@@ -19,3 +19,4 @@ found. A finding settled by a decision links to the ADR.
 | [0010](ADR-0010-adopt-jig-process.md) | Adopt the jig process; no ruleset; mapping only |
 | [0011](ADR-0011-phase4-ships-container-only.md) | Phase 4 ships the container only; hosted profiles in Phase 7 |
 | [0012](ADR-0012-least-access-agent-settings.md) | Agent tool settings follow least access |
+| [0013](ADR-0013-phase4-build-decisions.md) | Phase 4 build decisions: layout, web tests, logout, report helpers |

@@ -159,3 +159,23 @@ def test_validator_catches_an_empty_cell(tmp_path):
     broken.write_text(text.replace(old, ""), encoding="utf-8")
 
     assert any("question is empty" in problem for problem in _problems(broken))
+
+
+CSWP29_IDS = PROJECT_ROOT / "tests" / "fixtures" / "cswp29" / "subcategory_ids.csv"
+
+
+def _cswp29_ids():
+    """The subcategory IDs in NIST CSWP 29. Lines starting with `#` name the source and retrieval date."""
+    lines = [line for line in CSWP29_IDS.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    rows = list(csv.DictReader(lines))
+    return {row["csf_subcategory_id"] for row in rows}
+
+
+def test_lookup_ids_exist_in_cswp29():
+    """INV-27: every reference-data ID must be a real CSF 2.0 subcategory, not only well-formed."""
+    assert CSWP29_IDS.is_file(), f"{CSWP29_IDS} is missing"
+    official = _cswp29_ids()
+    with open(LOOKUP, newline="", encoding="utf-8") as f:
+        lookup_ids = {row["csf_subcategory_id"] for row in csv.DictReader(f)}
+
+    assert sorted(lookup_ids - official) == []

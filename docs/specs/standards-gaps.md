@@ -50,8 +50,8 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 
 | ID | Type | Gap | Sources | What `standards.md` does now | Owner | Affects |
 |---|---|---|---|---|---|---|
-| G-8 | SILENT | Django project and app layout. Where settings, models, views, forms and templates live. Where web tests go once brief §5 is retired. Python naming rules beyond Black and Ruff | brief §5, §12 | CO-2 left UNSPECIFIED | Architect | CO-2, CO-10 |
-| G-9 | SILENT | "`assess_helpers.py` unchanged, verified by diff" names no baseline commit or tag | design §17. scope | CO-4 has no reference point | Architect | CO-4 |
+| G-8 | SILENT | Django project and app layout. Where settings, models, views, forms and templates live. Where web tests go once brief §5 is retired. Python naming rules beyond Black and Ruff | brief §5, §12 | Partly resolved 2026-12-05 (ADR-0013). CO-2 sets the layout. CO-10 sets where web tests go. Python naming rules beyond Black and Ruff are still open | Architect | CO-2, CO-10 |
+| G-9 | SILENT | "`assess_helpers.py` unchanged, verified by diff" names no baseline commit or tag | design §17. scope | RESOLVED 2026-12-05. CO-4 names `20299b4`, the last commit that changed the file before Phase 4 | Architect | CO-4 |
 
 ### Invariants
 

@@ -426,12 +426,23 @@ if task == "T-14":
 
 if task == "T-15":
     w = workflows()
-    need(w, r"osv-scanner", "CI has no osv-scanner job")
-    need(w, r"gitleaks", "CI has no gitleaks job")
-    need(w, r"(?i)poetry[=@ ]=?\d+\.\d+|POETRY_VERSION", "CI does not pin Poetry")
-    a = read("docs/specs/architecture.md")
-    need(a, r"osv-scanner", "architecture.md §3 does not list osv-scanner")
-    need(a, r"gitleaks", "architecture.md §3 does not list gitleaks")
+    need(w, r"(?i)poetry(==|@| )v?\d+\.\d+\.\d+|POETRY_VERSION:?\s*[\"']?\d+\.\d+\.\d+", "CI does not pin Poetry to an exact version")
+    arch = section(read("docs/specs/architecture.md"), r"## 3\.")
+    for tool in ("osv-scanner", "gitleaks"):
+        lines = [l for l in w.splitlines() if tool in l.lower()]
+        if not lines:
+            fail(f"CI has no {tool} job")
+        if any("latest" in l.lower() for l in lines):
+            fail(f"CI uses {tool} at latest (CO-12)")
+        vers = {v for l in lines for v in re.findall(r"v?(\d+\.\d+\.\d+)", l)}
+        if not vers:
+            fail(f"CI does not pin {tool} to an exact version")
+        row = next((l for l in arch.splitlines() if tool in l and l.startswith("|")), "")
+        if not row:
+            fail(f"architecture.md §3 does not list {tool}")
+        missing = sorted(v for v in vers if v not in row)
+        if missing:
+            fail(f"architecture.md §3 does not record {tool} version(s) " + ", ".join(missing))
     ok()
 
 if task == "T-16":

@@ -275,6 +275,10 @@ def no_key_value(*paths):
             fail(f"{p} holds a secret key value")
 
 
+def mentions(path, pat, what):
+    need(read(path), pat, f"{path} has no {what}")
+
+
 def workflows():
     return "\n".join(read(p) for p in glob.glob(".github/workflows/*.y*ml"))
 
@@ -375,6 +379,7 @@ if task == "T-7":
 
 if task == "T-8":
     tests_fail("tests/web/test_config.py", "tests/web/test_health.py", "tests/web/test_compose.py")
+    mentions("tests/web/test_config.py", r"canary", "canary log test for the secret key")
     ok()
 
 if task == "T-9":
@@ -439,6 +444,7 @@ if task == "T-16":
 if task == "T-17":
     tests_fail("tests/web/test_guards.py", "tests/web/test_database.py", "tests/web/test_login.py",
                "tests/web/test_logout.py", "tests/web/test_compose_data.py", "tests/web/test_https.py")
+    mentions("tests/web/test_login.py", r"canary", "canary log test for the password")
     ok()
 
 if task == "T-18":
@@ -564,6 +570,8 @@ if task == "T-33":
 
 if task == "T-34":
     tests_fail("tests/web/test_assessment_model.py", "tests/web/test_assessment_pages.py")
+    mentions("tests/web/test_assessment_pages.py", r"canary", "canary log test for the organization name")
+    mentions("tests/web/test_assessment_pages.py", r"CSFLITE_PUBLIC", "public-mode no-session test")
     ok()
 
 if task == "T-35":
@@ -586,6 +594,8 @@ if task == "T-37":
 
 if task == "T-38":
     tests_fail("tests/web/test_response_model.py", "tests/web/test_answers.py")
+    mentions("tests/web/test_answers.py", r"canary", "canary log test for notes")
+    mentions("tests/web/test_answers.py", r"CSFLITE_PUBLIC", "public-mode no-session test")
     ok()
 
 if task == "T-39":
@@ -609,6 +619,8 @@ if task == "T-41":
 if task == "T-42":
     tests_fail("tests/web/test_digest.py", "tests/web/test_result_model.py", "tests/web/test_scoring_call.py",
                "tests/test_report_helpers.py", "tests/web/test_results_page.py", "tests/web/test_reweighting.py")
+    mentions("tests/web/test_result_model.py", r"\.delete\(", "cascade delete test (INV-22)")
+    mentions("tests/web/test_results_page.py", r"CSFLITE_PUBLIC", "public-mode no-session test")
     ok()
 
 if task == "T-43":
@@ -649,6 +661,7 @@ if task == "T-49":
 
 if task == "T-50":
     tests_fail("tests/web/test_exports.py", "tests/web/test_web_golden_pipeline.py")
+    mentions("tests/web/test_exports.py", r"CSFLITE_PUBLIC", "public-mode no-session test")
     ok()
 
 if task == "T-51":
@@ -682,6 +695,10 @@ if task == "T-55":
     tests_fail("tests/web/test_evidence_storage.py", "tests/web/test_evidence_upload.py",
                "tests/web/test_evidence_download.py", "tests/web/test_evidence_remove.py",
                "tests/web/test_evidence_parity.py")
+    mentions("tests/web/test_evidence_upload.py", r"canary", "canary log test for the original filename")
+    for p in ("tests/web/test_evidence_upload.py", "tests/web/test_evidence_download.py",
+              "tests/web/test_evidence_remove.py"):
+        mentions(p, r"CSFLITE_PUBLIC", "public-mode no-session test")
     ok()
 
 if task == "T-56":
@@ -718,6 +735,8 @@ if task == "T-62":
 
 if task == "T-63":
     tests_fail("tests/web/test_import_form.py", "tests/web/test_import_save.py", "tests/web/test_web_import.py")
+    mentions("tests/web/test_import_form.py", r"CSFLITE_PUBLIC", "public-mode no-session test")
+    mentions("tests/web/test_import_save.py", r"canary", "canary log test for the organization name and notes")
     ok()
 
 if task == "T-64":

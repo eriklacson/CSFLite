@@ -326,6 +326,7 @@ Follows the three-step flow in §6. The assessment list has no prototype screen 
 | `/assessments/<id>/evidence/<evidence_id>/delete` | Remove one evidence file (POST) |
 | `/assessments/import` | Upload an existing checklist CSV |
 | `/login` | Public mode only (`CSFLITE_PUBLIC=true`) |
+| `/logout` | Public mode only. POST only, CSRF-protected. Ends the session and redirects to `/login` (ADR-0013) |
 | `/healthz` | Liveness |
 
 ---
@@ -338,6 +339,11 @@ The web form cannot produce an unknown subcategory ID, but an imported file can.
 
 Rejected input fails the same way it does today: the assessment is not created, and the error names the offending subcategories.
 
+Two more rules (architect 2026-12-05):
+
+- The import keeps the text in the `notes` column. Exports still carry no notes (§8).
+- Display names always come from `csf_lookup.csv`. The import file's name column is ignored.
+
 ---
 
 ## 15. CLI retirement
@@ -349,6 +355,7 @@ Ordered so that parity is provable before the CLI is deleted:
 3. Delete `tools/governance_check.py`, `tests/test_governance_check.py`, and `config/path_config.json`. Delete `get_paths()` from `tools/global_helpers.py` and its `__all__` in the same step, with its two tests (`test_get_paths` in `tests/test_global_helpers.py` and in `tests/test_assess_helpers.py`). `governance_check.py` is its only production caller
 4. Rewrite spec brief §2, the §3 Path Configuration contract, §4, §5, §6, §7, and the §5 boundary rules
 5. Rewrite `docs/GETTING_STARTED.md`
+6. Delete the example folders `input/` and `output/`, in the same step as the CLI
 
 Step 2 gates step 3. The CLI is not deleted before the web application reproduces its output exactly.
 

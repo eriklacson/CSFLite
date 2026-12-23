@@ -82,8 +82,8 @@ Every CO and INV row in `docs/specs/standards.md`, except INV-16 (deferred to Ph
 
 | ID | Criterion | Checked by |
 |---|---|---|
-| SC-1 | An assessment completes end to end in the browser | Browser acceptance test (design §17). Test path open: G-8 |
-| SC-2 | Web output is byte-identical to `tests/fixtures/golden/` for the same responses | INV-9: `tests/test_golden_pipeline.py`, web extension |
+| SC-1 | An assessment completes end to end in the browser | Browser acceptance test (design §17), in `tests/web/` (ADR-0013) |
+| SC-2 | Web output is byte-identical to `tests/fixtures/golden/` for the same responses | INV-9: `tests/web/test_web_golden_pipeline.py` (ADR-0013) |
 | SC-3 | The container starts from `docker compose up` with no host Python | INV-15 and INV-26: compose acceptance test |
 | SC-4 | A past assessment's result does not change when `csf_lookup.csv` is reweighted | INV-8: reweighting acceptance test |
 | SC-5 | Evidence files are reachable only through the application, never a public URL, and attaching one never changes a score | INV-11: download test. INV-6: golden test with evidence attached |

@@ -8,7 +8,8 @@ readme = "README.md"
 package-mode = false
 
 packages = [
-    { include = "tools" }
+    { include = "tools" },
+    { include = "csflite" },
 ]
 
 [tool.poetry.dependencies]
@@ -16,6 +17,7 @@ python = "^3.12"
 pytest = "^9.0.3"
 pandas = "^2.3.1"
 numpy = "2.5.3"
+django = "5.2.20"
 
 [tool.poetry.group.dev.dependencies]
 black = "^26.3.1"
@@ -23,9 +25,11 @@ ruff = "^0.12.8"
 bandit = "^1.8.6"
 pre-commit = "^4.2.0"
 pytest = "^9.0.3"
+pytest-django = "4.14.0"
 
 [tool.pytest.ini_options]
 addopts = "-q --maxfail=1 --disable-warnings"
+DJANGO_SETTINGS_MODULE = "csflite.settings_test"
 testpaths = ["tests"]
 
 [build-system]

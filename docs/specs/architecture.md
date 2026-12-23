@@ -48,16 +48,17 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | Layer | Component | Version | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | Language / runtime | Python | 3.12.15 | CONFIRMED | `pyproject.toml`, design §12 |
-| Application framework | Django 5.2 LTS, server-rendered, no build step | 5.2.18 | CONFIRMED | design §7, AD-11 |
+| Application framework | Django 5.2 LTS, server-rendered, no build step | 5.2.20 | CONFIRMED | design §7, AD-11. Raised from 5.2.18 on 2026-12-23 (architect): 5.2.18 has 11 known vulnerabilities, fixed in 5.2.19 and 5.2.20 |
 | Scoring | `tools/assess_helpers.py` on pandas and numpy | pandas 2.3.1, numpy 2.5.3 | CONFIRMED | ADR-0005, `poetry.lock` |
-| Data layer / ORM | Django ORM, migrations as a release step | 5.2.18, ships with Django | CONFIRMED | design §7, §12 |
+| Data layer / ORM | Django ORM, migrations as a release step | 5.2.20, ships with Django | CONFIRMED | design §7, §12 |
 | Database | SQLite at the fixed path `/data/csflite.db`. PostgreSQL through `DATABASE_URL` in Phase 7 (ADR-0011) | SQLite is the build bundled in the Python image. PostgreSQL 18 recorded for Phase 7 | CONFIRMED | design §7, §9 |
 | Database driver | `psycopg` with the binary extra, PostgreSQL only. Phase 7 (ADR-0011) | 3.3.6 | CONFIRMED | AD-11. Not in the Phase 4 image |
-| File storage | Django `STORAGES` with `FileSystemStorage`. `django-storages` over `boto3` in Phase 7 (ADR-0011) | 5.2.18, built into Django. django-storages 1.14.6 and boto3 1.43.118 recorded for Phase 7 | CONFIRMED | design §7, §8. OI-11 |
+| File storage | Django `STORAGES` with `FileSystemStorage`. `django-storages` over `boto3` in Phase 7 (ADR-0011) | 5.2.20, built into Django. django-storages 1.14.6 and boto3 1.43.118 recorded for Phase 7 | CONFIRMED | design §7, §8. OI-11 |
 | Static files | WhiteNoise | 6.12.0 | CONFIRMED | design §7 |
 | Application server | Gunicorn, one worker | 26.2.0 | CONFIRMED | design §4, §7 |
 | Interactivity | htmx, only if a page needs it | 2.0.11 | CONFIRMED | design §7 |
-| Auth | Django session cookie, one operator password from `CSFLITE_PASSWORD`, public mode only (`CSFLITE_PUBLIC=true`) | 5.2.18, built into Django | CONFIRMED | design §10, ADR-0007 |
+| Web test runner | `pytest-django`, test-only dependency | 4.14.0 | CONFIRMED | ADR-0013, `poetry.lock`. Latest release on 2026-12-23 (PIN-1) |
+| Auth | Django session cookie, one operator password from `CSFLITE_PASSWORD`, public mode only (`CSFLITE_PUBLIC=true`) | 5.2.20, built into Django | CONFIRMED | design §10, ADR-0007 |
 | Container | `python:3.12.15-slim`, multi-stage, non-root; Docker Compose locally | 3.12.15 | UNVERIFIED | design §11, §12. Confirm the image tag exists when the image is first built |
 | Hosting / deploy target | The operator's own machine (local profile), or a network or cloud account they control (network run, no template). Hosted profiles in Phase 7 (ADR-0011) | Run by the operator | CONFIRMED | ADR-0011 |
 | CI | GitHub Actions on Python 3.12: `actions/checkout` v4, `actions/setup-python` v5, Poetry, Black, Ruff, Bandit, pytest | Black 26.3.1, Ruff 0.12.8, Bandit 1.8.6, pytest 9.0.3. Poetry is not pinned | PARTIAL | `AGENTS.md`, `.github/workflows/python-lint.yaml`, `poetry.lock`. See OI-13 |
@@ -152,7 +153,7 @@ Thirteen open gaps, carried forward from sections 3 to 6. OI-1 is resolved by th
 | OI-8 | No audit trail of who changed a response, or when | Not in the design | Architect | none |
 | OI-9 | No backup or restore procedure for the database or the evidence store | Not in the design | Architect | Network runs with real organization data |
 | OI-10 | Encryption in transit to PostgreSQL and Spaces is not stated. Narrowed by ADR-0011: Phase 4 has no network database or object storage, so this applies from Phase 7. Browser-to-app transit is decided: HTTPS in public mode (INV-30) | Design §9 gave connection settings but not transport requirements | Architect | Phase 7 |
-| OI-11 | `django-storages` 1.14.6 lists Django support only up to 5.1, and its last release was April 2025. Nobody has declared it tested on Django 5.2 | It installs, because it only requires Django 3.2 or later, but that is not a support claim. Needs a smoke test of upload, download and delete against Django 5.2.18 | Architect | Phase 7 (ADR-0011). `django-storages` is not in the Phase 4 image |
+| OI-11 | `django-storages` 1.14.6 lists Django support only up to 5.1, and its last release was April 2025. Nobody has declared it tested on Django 5.2 | It installs, because it only requires Django 3.2 or later, but that is not a support claim. Needs a smoke test of upload, download and delete against Django 5.2.20 | Architect | Phase 7 (ADR-0011). `django-storages` is not in the Phase 4 image |
 | OI-12 | No library is chosen to read `DATABASE_URL`. Moved to Phase 7 by ADR-0011: Phase 4 uses a fixed SQLite path and no `DATABASE_URL` | Django does not parse that setting itself | Architect | Phase 7 |
 | OI-13 | CI installs Poetry unpinned and pins GitHub Actions by major tag, not by commit. The lockfile was written by Poetry 2.4.3, and the latest is 2.5.1 | `.github/workflows/python-lint.yaml` runs the Poetry installer with no version | Architect | none |
 | OI-14 | Django 5.2 security support ends April 2028 and Python 3.12 ends October 2028. Django 6.2 LTS is due April 2027 | No upgrade plan is recorded | Architect | none |

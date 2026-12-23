@@ -57,6 +57,7 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | Static files | WhiteNoise | 6.12.0 | CONFIRMED | design §7 |
 | Application server | Gunicorn, one worker | 26.2.0 | CONFIRMED | design §4, §7 |
 | Interactivity | htmx, only if a page needs it | 2.0.11 | CONFIRMED | design §7 |
+| Web test runner | `pytest-django`, test-only dependency | 4.14.0 | CONFIRMED | ADR-0013, `poetry.lock`. Latest release on 2026-12-23 (PIN-1) |
 | Auth | Django session cookie, one operator password from `CSFLITE_PASSWORD`, public mode only (`CSFLITE_PUBLIC=true`) | 5.2.18, built into Django | CONFIRMED | design §10, ADR-0007 |
 | Container | `python:3.12.15-slim`, multi-stage, non-root; Docker Compose locally | 3.12.15 | UNVERIFIED | design §11, §12. Confirm the image tag exists when the image is first built |
 | Hosting / deploy target | The operator's own machine (local profile), or a network or cloud account they control (network run, no template). Hosted profiles in Phase 7 (ADR-0011) | Run by the operator | CONFIRMED | ADR-0011 |

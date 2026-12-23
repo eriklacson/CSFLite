@@ -1,0 +1,864 @@
+#!/usr/bin/env bash
+# Check script for plan phase4-web-interface.
+# Usage: check.sh T-1 ... T-84, or check.sh gate-baseline | gate-docs (used by the gate).
+# Exit 0 only if the named check passes.
+set -u
+TASK="${1:-}"
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+python3 -I - "$TASK" <<'PY'
+import ast, csv, glob, json, os, re, subprocess, sys, tomllib, uuid
+from pathlib import Path
+
+task = sys.argv[1]
+PLAN = "phase4-web-interface"
+PROTO = "docs/specs/phase-4/ux/CSFLite Assessment.dc.html"
+PROTO_CSS = "docs/specs/phase-4/ux/_ds/industry-1a6a2978-c340-43c3-a61b-e37dc5114868/styles.css"
+APP_CSS = "csflite/assessments/static/assessments/styles.css"
+MOCK = "csflite/assessments/mock.py"
+PIECES = ["MOCK_SCOPE", "MOCK_QUESTIONS", "MOCK_FORMS", "MOCK_RESULTS", "MOCK_EXPORTS"]
+FUNCTIONS = ["Govern", "Identify", "Protect", "Detect", "Respond", "Recover"]
+BANNER = "Prototype content"
+SETTINGS = "csflite.settings_test"
+DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside code")
+    "docs/specs/standards.md": {"T-1", "T-2", "T-3", "T-83"},
+    "docs/specs/standards-gaps.md": {"T-1", "T-2", "T-79"},
+    "docs/specs/phase-4/web-interface-scope.md": {"T-1"},
+    "docs/specs/phase-4/phase-4-web-interface.md": {"T-1"},
+    "docs/specs/architecture.md": {"T-4", "T-73"},
+    "docs/specs/csflite-spec-brief.md": {"T-79"},
+    "docs/GETTING_STARTED.md": {"T-80"},
+    "docs/CONTRIBUTING.md": {"T-81"},
+    "README.md": {"T-81"},
+    "AGENTS.md": {"T-82"},
+}
+
+
+# --- helpers ---------------------------------------------------------------------------------
+
+
+def fail(msg):
+    print(f"FAIL {task}: {msg}")
+    sys.exit(1)
+
+
+def ok():
+    print(f"PASS {task}")
+    sys.exit(0)
+
+
+def read(path):
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        fail(f"{path} not found")
+
+
+def run(*cmd, env=None):
+    e = dict(os.environ, **(env or {}))
+    return subprocess.run(list(cmd), capture_output=True, text=True, env=e)  # noqa: S603
+
+
+def poetry(*cmd, env=None):
+    return run("poetry", "run", *cmd, env=env)
+
+
+def need(text, pat, what):
+    if not re.search(pat, text, re.M):
+        fail(what)
+
+
+def refuse(text, pat, what):
+    if re.search(pat, text, re.M):
+        fail(what)
+
+
+def row(path, rid):
+    """The table row whose first cell is rid."""
+    for line in read(path).splitlines():
+        if re.match(rf"^\|\s*{re.escape(rid)}\s*\|", line):
+            return line
+    fail(f"{path} has no row {rid}")
+
+
+def section(text, start_pat):
+    lines = text.splitlines()
+    start = next((i for i, l in enumerate(lines) if re.match(start_pat, l)), None)
+    if start is None:
+        return ""
+    level = len(lines[start]) - len(lines[start].lstrip("#"))
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].startswith("#") and len(lines[i]) - len(lines[i].lstrip("#")) <= level), len(lines))
+    return "\n".join(lines[start:end])
+
+
+def base():
+    r = run("git", "merge-base", "HEAD", "origin/master")
+    if r.returncode != 0:
+        fail("cannot find merge base with origin/master")
+    return r.stdout.strip()
+
+
+def changed_docs():
+    """Changed docs and root docs since the merge base, staged, unstaged and committed. New CHK records excluded."""
+    b = base()
+    names = set()
+    for args in (("diff", "--name-only", b), ("diff", "--name-only", "--cached"), ("diff", "--name-only")):
+        names |= set(run("git", *args, "--", "docs", "README.md", "AGENTS.md").stdout.split())
+    names |= set(run("git", "ls-files", "--others", "--exclude-standard", "--", "docs").stdout.split())
+    return {n for n in names if not re.match(r"docs/specs/checks/CHK-\d{4}-.+\.md$", n)}
+
+
+def docs_only(tasks):
+    allowed = {f for f, ts in DOCS.items() if ts & tasks}
+    extra = sorted(changed_docs() - allowed)
+    if extra:
+        fail("docs changed outside the plan's list: " + ", ".join(extra))
+
+
+def tests_fail(*files):
+    """Each file exists, and pytest collects it and reports failures (exit 1)."""
+    for f in files:
+        if not Path(f).is_file():
+            fail(f"{f} not found")
+        r = poetry("pytest", "-p", "no:cacheprovider", f)
+        if r.returncode != 1:
+            fail(f"{f}: pytest exit {r.returncode}, expected 1 (tests collected and failing)\n{r.stdout[-1500:]}")
+
+
+def tests_pass(*files):
+    for f in files:
+        if not Path(f).is_file():
+            fail(f"{f} not found")
+    r = poetry("pytest", "-p", "no:cacheprovider", *files)
+    if r.returncode != 0:
+        fail(f"pytest exit {r.returncode}\n{r.stdout[-2000:]}")
+
+
+def pyproject():
+    return tomllib.loads(read("pyproject.toml"))
+
+
+def exact_pin(name, version=None):
+    p = pyproject()["tool"]["poetry"]
+    groups = [p.get("dependencies", {})] + [g.get("dependencies", {}) for g in p.get("group", {}).values()]
+    for g in groups:
+        for k, v in g.items():
+            if k.lower() == name.lower():
+                v = v["version"] if isinstance(v, dict) else v
+                if not re.fullmatch(r"=?=?\d+(\.\d+)+", v):
+                    fail(f"{name} is pinned as '{v}', not an exact version")
+                if version and v.lstrip("=") != version:
+                    fail(f"{name} is {v}, expected {version}")
+                return
+    fail(f"{name} not in pyproject.toml")
+
+
+def lock_ok():
+    r = run("poetry", "check", "--lock")
+    if r.returncode != 0:
+        fail("poetry check --lock failed\n" + r.stdout + r.stderr)
+
+
+def migrations_clean():
+    r = poetry("python", "manage.py", "makemigrations", "--check", "--dry-run", f"--settings={SETTINGS}")
+    if r.returncode != 0:
+        fail("missing migrations\n" + r.stdout[-1000:])
+
+
+def smoke(step):
+    r = poetry("python", "tests/container/smoke.py", str(step))
+    print(r.stdout[-3000:])
+    if r.returncode != 0:
+        fail(f"smoke.py {step} exit {r.returncode}\n{r.stderr[-1500:]}")
+
+
+def env_listed(*names):
+    tests_pass("tests/web/test_env_example.py")
+    t = read(".env.example")
+    for n in names:
+        need(t, rf"^{n}=", f".env.example does not list {n}")
+
+
+def mock_names():
+    if not Path(MOCK).is_file():
+        return {}
+    tree = ast.parse(read(MOCK))
+    out = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name):
+                    out[t.id] = node.value
+    return out
+
+
+def mock_left(*gone):
+    """The named pieces are gone from mock.py; every later piece is still there."""
+    names = mock_names()
+    for g in gone:
+        if g in names:
+            fail(f"{g} is still in {MOCK}")
+    later = PIECES[max(PIECES.index(g) for g in gone) + 1:]
+    for p in later:
+        if p not in names:
+            fail(f"{p} was removed early; it belongs to a later step")
+
+
+def code_names(name):
+    """No module under csflite/ imports or names the given mock piece."""
+    r = run("git", "grep", "--untracked", "-n", "-I", name, "--", "csflite")
+    hits = [l for l in r.stdout.splitlines() if not l.startswith(MOCK + ":")]
+    if hits:
+        fail(f"{name} is still used:\n  " + "\n  ".join(hits[:10]))
+
+
+def prototype_core():
+    m = re.search(r"const CORE = (\[.*?\]\]);", read(PROTO), re.S)
+    if not m:
+        fail("cannot find CORE in the prototype")
+    return json.loads(m.group(1))
+
+
+def django_get(*paths, env=None):
+    """GET each path with Django's test client under the test settings. Returns {path: (status, body)}."""
+    code = (
+        "import django, json, sys\n"
+        "django.setup()\n"
+        "from django.test import Client\n"
+        "from django.test.utils import setup_test_environment\n"
+        "setup_test_environment()\n"
+        "c = Client()\n"
+        "out = {}\n"
+        "for p in sys.argv[1:]:\n"
+        "    r = c.get(p)\n"
+        "    out[p] = [r.status_code, r.content.decode('utf-8', 'replace') if not r.streaming else '']\n"
+        "print(json.dumps(out))\n"
+    )
+    r = poetry("python", "-c", code, *paths, env=dict({"DJANGO_SETTINGS_MODULE": SETTINGS}, **(env or {})))
+    if r.returncode != 0:
+        fail("test client failed\n" + r.stderr[-1500:])
+    return {k: tuple(v) for k, v in json.loads(r.stdout.strip().splitlines()[-1]).items()}
+
+
+def page(path, status=200):
+    s, body = django_get(path)[path]
+    if s != status:
+        fail(f"GET {path} returned {s}, expected {status}")
+    return body
+
+
+def no_prototype_script(body, path):
+    refuse(body, r"(?i)support\.js|_ds_bundle\.js|react", f"{path} loads the prototype's JavaScript runtime (CO-16)")
+
+
+def baseline():
+    m = re.search(r"\b([0-9a-f]{7,40})\b", row("docs/specs/standards.md", "CO-4"))
+    return m.group(1) if m else None
+
+
+def helpers_unchanged(commit):
+    if run("git", "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        fail(f"{commit} is not a commit")
+    if run("git", "diff", "--quiet", commit, "--", "tools/assess_helpers.py").returncode != 0:
+        fail(f"tools/assess_helpers.py differs from {commit}")
+
+
+def files_gone(*paths):
+    for p in paths:
+        if Path(p).exists():
+            fail(f"{p} still exists")
+
+
+def workflows():
+    return "\n".join(read(p) for p in glob.glob(".github/workflows/*.y*ml"))
+
+
+# --- gate checks -------------------------------------------------------------------------------
+
+if task == "gate-baseline":
+    helpers_unchanged(baseline() or base())
+    ok()
+
+if task == "gate-docs":
+    docs_only(set().union(*DOCS.values()))
+    ok()
+
+
+# --- step 1: housekeeping ------------------------------------------------------------------------
+
+if task == "T-1":
+    s = "docs/specs/standards.md"
+    co2 = row(s, "CO-2")
+    need(co2, r"csflite/", "CO-2 does not name csflite/")
+    need(co2, r"manage\.py", "CO-2 does not name manage.py")
+    refuse(co2, r"UNSPECIFIED", "CO-2 is still UNSPECIFIED")
+    need(row(s, "CO-10"), r"tests/web/", "CO-10 does not name tests/web/")
+    need(row(s, "CO-3"), r"report_helpers\.py", "CO-3 has no note on tools/report_helpers.py")
+    g8 = row("docs/specs/standards-gaps.md", "G-8")
+    need(g8, r"(?i)partly resolved", "G-8 not marked partly resolved")
+    need(g8, r"(?i)naming", "G-8 does not keep the naming rules open")
+    sc = "docs/specs/phase-4/web-interface-scope.md"
+    need(row(sc, "SC-1"), r"tests/web/", "SC-1 does not point at tests/web/")
+    need(row(sc, "SC-2"), r"tests/web/", "SC-2 does not point at tests/web/")
+    if run("bash", "harness/loop/scope-check.sh", sc).returncode != 0:
+        fail("the scope no longer passes scope-check.sh")
+    d = read("docs/specs/phase-4/phase-4-web-interface.md")
+    need(section(d, r"## 13\."), r"^\| `/logout` \|", "design §13 has no /logout row")
+    s14 = section(d, r"## 14\.")
+    need(s14, r"(?i)notes", "design §14 has no rule for the notes column")
+    need(s14, r"csf_lookup\.csv", "design §14 does not say names come from csf_lookup.csv")
+    s15 = section(d, r"## 15\.")
+    need(s15, r"`input/`", "design §15 does not name input/")
+    need(s15, r"`output/`", "design §15 does not name output/")
+    docs_only({"T-1"})
+    ok()
+
+if task == "T-2":
+    c = baseline()
+    if not c:
+        fail("CO-4 names no baseline commit")
+    g9 = row("docs/specs/standards-gaps.md", "G-9")
+    need(g9, re.escape(c), "G-9 does not name the same commit as CO-4")
+    need(g9, r"RESOLVED", "G-9 not marked RESOLVED")
+    helpers_unchanged(c)
+    docs_only({"T-1", "T-2"})
+    ok()
+
+if task == "T-3":
+    f = "tests/fixtures/cswp29/subcategory_ids.csv"
+    head = "\n".join(read(f).splitlines()[:5])
+    need(head, r"CSWP 29", "the fixture does not name NIST CSWP 29 as its source")
+    need(head, r"\d{4}-\d{2}-\d{2}", "the fixture has no retrieval date")
+    need(read("tests/test_csf_lookup_data.py"), r"cswp29", "no test reads the CSWP 29 fixture")
+    tests_pass("tests/test_csf_lookup_data.py")
+    need(row("docs/specs/standards.md", "INV-27"), re.escape(f), "INV-27 does not name the fixture")
+    ok()
+
+if task == "T-4":
+    exact_pin("django", "5.2.18")
+    exact_pin("pytest-django")
+    lock_ok()
+    need(read("docs/specs/architecture.md"), r"pytest-django", "architecture.md §3 does not list pytest-django")
+    ok()
+
+if task == "T-5":
+    tests_fail("tests/web/test_startup.py")
+    ok()
+
+if task == "T-6":
+    for p in ("manage.py", "csflite/settings.py", "csflite/urls.py", "csflite/wsgi.py",
+              "csflite/settings_test.py", "csflite/assessments/apps.py"):
+        if not Path(p).is_file():
+            fail(f"{p} not found")
+    if not any(p.get("include") == "csflite" for p in pyproject()["tool"]["poetry"].get("packages", [])):
+        fail("csflite is not in packages")
+    r = poetry("python", "manage.py", "check", f"--settings={SETTINGS}")
+    if r.returncode != 0:
+        fail("manage.py check failed\n" + r.stderr[-1000:])
+    tests_pass("tests/web/test_startup.py")
+    ok()
+
+if task == "T-7":
+    env_listed("CSFLITE_SECRET_KEY", "CSFLITE_DEBUG")
+    ok()
+
+
+# --- step 2: empty scaffold ----------------------------------------------------------------------
+
+if task == "T-8":
+    tests_fail("tests/web/test_config.py", "tests/web/test_health.py", "tests/web/test_compose.py")
+    ok()
+
+if task == "T-9":
+    tests_pass("tests/web/test_config.py")
+    ok()
+
+if task == "T-10":
+    tests_pass("tests/web/test_health.py")
+    ok()
+
+if task == "T-11":
+    exact_pin("gunicorn", "26.2.0")
+    lock_ok()
+    ok()
+
+if task == "T-12":
+    need(read("Dockerfile"), r"^FROM python:3\.12\.15-slim", "Dockerfile does not start FROM python:3.12.15-slim")
+    di = read(".dockerignore")
+    for p in ("var", ".env", ".venv", ".git"):
+        need(di, rf"^/?{re.escape(p)}/?$", f".dockerignore does not exclude {p}")
+    r = run("docker", "build", "-q", "-t", "csflite:check", ".")
+    if r.returncode != 0:
+        fail("docker build failed\n" + r.stderr[-1500:])
+    ok()
+
+if task == "T-13":
+    tests_pass("tests/web/test_compose.py")
+    ok()
+
+if task == "T-14":
+    smoke(2)
+    w = workflows()
+    need(w, r"docker (compose )?build|docker/build-push-action", "no CI job builds the image")
+    need(w, r"tests/container/smoke\.py", "no CI job runs the smoke script")
+    ok()
+
+if task == "T-15":
+    env_listed("PORT")
+    ok()
+
+
+# --- step 3: database and authentication ---------------------------------------------------------
+
+if task == "T-16":
+    tests_fail("tests/web/test_guards.py", "tests/web/test_database.py", "tests/web/test_login.py",
+               "tests/web/test_logout.py", "tests/web/test_compose_data.py")
+    ok()
+
+if task == "T-17":
+    tests_pass("tests/web/test_guards.py", "tests/web/test_database.py")
+    ok()
+
+if task == "T-18":
+    tests_pass("tests/web/test_login.py")
+    ok()
+
+if task == "T-19":
+    tests_pass("tests/web/test_logout.py")
+    ok()
+
+if task == "T-20":
+    tests_pass("tests/web/test_compose_data.py")
+    ok()
+
+if task == "T-21":
+    smoke(3)
+    ok()
+
+if task == "T-22":
+    env_listed("CSFLITE_PUBLIC", "CSFLITE_PASSWORD", "CSFLITE_ALLOWED_HOSTS")
+    ok()
+
+
+# --- step 4: mock UX from the prototype ----------------------------------------------------------
+
+if task == "T-23":
+    exact_pin("whitenoise", "6.12.0")
+    lock_ok()
+    if Path(APP_CSS).read_bytes() != Path(PROTO_CSS).read_bytes():
+        fail(f"{APP_CSS} differs from the prototype's stylesheet")
+    code = ("import django\ndjango.setup()\nfrom django.contrib.staticfiles import finders\n"
+            "print(bool(finders.find('assessments/styles.css')))\n")
+    r = poetry("python", "-c", code, env={"DJANGO_SETTINGS_MODULE": SETTINGS})
+    if r.stdout.strip().splitlines()[-1:] != ["True"]:
+        fail("Django's static finder does not find assessments/styles.css\n" + r.stderr[-800:])
+    need(read("csflite/settings.py"), r"whitenoise", "settings do not use WhiteNoise")
+    ok()
+
+if task == "T-24":
+    names = mock_names()
+    for p in PIECES:
+        if p not in names:
+            fail(f"{MOCK} has no {p}")
+    try:
+        got = [list(r) for r in ast.literal_eval(names["MOCK_QUESTIONS"])]
+    except ValueError:
+        fail("MOCK_QUESTIONS is not a literal list")
+    if got != prototype_core():
+        fail("MOCK_QUESTIONS does not match the prototype's CORE rows")
+    ok()
+
+if task == "T-25":
+    body = page("/assessments/new")
+    for text in ("Step 01 — Scope", "25 questions · 6 screens", BANNER, *FUNCTIONS):
+        if text not in body:
+            fail(f"/assessments/new does not show '{text}'")
+    no_prototype_script(body, "/assessments/new")
+    home = page("/")
+    need(home, r'href="/assessments/new"', "the placeholder page does not link to /assessments/new")
+    no_prototype_script(home, "/")
+    ok()
+
+if task == "T-26":
+    aid = uuid.uuid4()
+    core = prototype_core()
+    for n, fn in enumerate(FUNCTIONS, 1):
+        path = f"/assessments/{aid}/section/{n}"
+        body = page(path)
+        for r in core:
+            if r[0] == fn and r[1] not in body:
+                fail(f"{path} does not show {r[1]}")
+        for text in ("Yes", "Partial", "No", BANNER):
+            if text not in body:
+                fail(f"{path} does not show '{text}'")
+        refuse(body, r'(?i)method=["\']?post', f"{path} has a POST form; mock forms are inert")
+        no_prototype_script(body, path)
+    page(f"/assessments/{aid}/section/7", status=404)
+    ok()
+
+if task == "T-27":
+    path = f"/assessments/{uuid.uuid4()}/results"
+    body = page(path)
+    for text in (BANNER, "—"):
+        if text not in body:
+            fail(f"{path} does not show '{text}'")
+    need(body, r"(?i)coverage", f"{path} has no coverage heading")
+    need(body, r"(?i)heatmap", f"{path} has no heatmap")
+    need(body, r"governance_assessment\.csv", f"{path} has no governance_assessment.csv button")
+    need(body, r"governance_heatmap\.csv", f"{path} has no governance_heatmap.csv button")
+    need(body, r"disabled", f"{path} export buttons are not disabled")
+    refuse(body, r'href="[^"]*/export/', f"{path} links to an export while it is mocked")
+    no_prototype_script(body, path)
+    ok()
+
+if task == "T-28":
+    smoke(4)
+    ok()
+
+
+# --- step 5: assessments -------------------------------------------------------------------------
+
+if task == "T-29":
+    tests_fail("tests/web/test_assessment_model.py", "tests/web/test_assessment_pages.py")
+    ok()
+
+if task == "T-30":
+    tests_pass("tests/web/test_assessment_model.py")
+    migrations_clean()
+    ok()
+
+if task == "T-31":
+    tests_pass("tests/web/test_assessment_pages.py")
+    mock_left("MOCK_SCOPE")
+    code_names("MOCK_SCOPE")
+    ok()
+
+if task == "T-32":
+    smoke(5)
+    ok()
+
+
+# --- step 6: real questions ----------------------------------------------------------------------
+
+if task == "T-33":
+    tests_fail("tests/web/test_lookup.py", "tests/web/test_questions.py")
+    ok()
+
+if task == "T-34":
+    tests_pass("tests/web/test_lookup.py")
+    ok()
+
+if task == "T-35":
+    tests_pass("tests/web/test_questions.py")
+    mock_left("MOCK_SCOPE", "MOCK_QUESTIONS")
+    code_names("MOCK_QUESTIONS")
+    ok()
+
+if task == "T-36":
+    smoke(6)
+    ok()
+
+if task == "T-37":
+    env_listed("CSFLITE_CSF_LOOKUP")
+    ok()
+
+
+# --- step 7: saving answers ----------------------------------------------------------------------
+
+if task == "T-38":
+    tests_fail("tests/web/test_response_model.py", "tests/web/test_answers.py")
+    ok()
+
+if task == "T-39":
+    tests_pass("tests/web/test_response_model.py")
+    migrations_clean()
+    ok()
+
+if task == "T-40":
+    tests_pass("tests/web/test_answers.py")
+    mock_left("MOCK_SCOPE", "MOCK_QUESTIONS", "MOCK_FORMS")
+    code_names("MOCK_FORMS")
+    ok()
+
+if task == "T-41":
+    smoke(7)
+    ok()
+
+
+# --- step 8: results -----------------------------------------------------------------------------
+
+if task == "T-42":
+    tests_fail("tests/web/test_digest.py", "tests/web/test_result_model.py", "tests/web/test_scoring_call.py",
+               "tests/test_report_helpers.py", "tests/web/test_results_page.py", "tests/web/test_reweighting.py")
+    ok()
+
+if task == "T-43":
+    tests_pass("tests/web/test_digest.py")
+    ok()
+
+if task == "T-44":
+    tests_pass("tests/web/test_result_model.py")
+    migrations_clean()
+    ok()
+
+if task == "T-45":
+    tests_pass("tests/web/test_scoring_call.py")
+    ok()
+
+if task == "T-46":
+    if not Path("tools/report_helpers.py").is_file():
+        fail("tools/report_helpers.py not found")
+    tests_pass("tests/test_report_helpers.py")
+    ok()
+
+if task == "T-47":
+    tests_pass("tests/web/test_results_page.py")
+    mock_left("MOCK_SCOPE", "MOCK_QUESTIONS", "MOCK_FORMS", "MOCK_RESULTS")
+    code_names("MOCK_RESULTS")
+    ok()
+
+if task == "T-48":
+    tests_pass("tests/web/test_reweighting.py")
+    ok()
+
+if task == "T-49":
+    smoke(8)
+    ok()
+
+
+# --- step 9: exports and the parity gate ---------------------------------------------------------
+
+if task == "T-50":
+    tests_fail("tests/web/test_exports.py", "tests/web/test_web_golden_pipeline.py")
+    ok()
+
+if task == "T-51":
+    tests_pass("tests/web/test_exports.py")
+    if "MOCK_EXPORTS" in mock_names():
+        fail(f"MOCK_EXPORTS is still in {MOCK}")
+    code_names("MOCK_EXPORTS")
+    ok()
+
+if task == "T-52":
+    tests_pass("tests/web/test_web_golden_pipeline.py")
+    ok()
+
+if task == "T-53":
+    files_gone(MOCK)
+    for pat in ("mock", BANNER):
+        r = run("git", "grep", "--untracked", "-n", "-I", "-i", pat, "--", "csflite")
+        if r.stdout.strip():
+            fail(f"csflite/ still names '{pat}':\n" + r.stdout[:1000])
+    tests_pass("tests/web")
+    ok()
+
+if task == "T-54":
+    smoke(9)
+    ok()
+
+
+# --- step 10: evidence files ---------------------------------------------------------------------
+
+if task == "T-55":
+    tests_fail("tests/web/test_evidence_storage.py", "tests/web/test_evidence_upload.py",
+               "tests/web/test_evidence_download.py", "tests/web/test_evidence_remove.py",
+               "tests/web/test_evidence_parity.py")
+    ok()
+
+if task == "T-56":
+    tests_pass("tests/web/test_evidence_storage.py")
+    migrations_clean()
+    ok()
+
+if task == "T-57":
+    tests_pass("tests/web/test_evidence_upload.py")
+    ok()
+
+if task == "T-58":
+    tests_pass("tests/web/test_evidence_download.py")
+    ok()
+
+if task == "T-59":
+    tests_pass("tests/web/test_evidence_remove.py")
+    ok()
+
+if task == "T-60":
+    tests_pass("tests/web/test_evidence_parity.py")
+    ok()
+
+if task == "T-61":
+    smoke(10)
+    ok()
+
+if task == "T-62":
+    env_listed("CSFLITE_MEDIA_ROOT")
+    ok()
+
+
+# --- step 11: CSV import -------------------------------------------------------------------------
+
+if task == "T-63":
+    tests_fail("tests/web/test_import_form.py", "tests/web/test_import_save.py", "tests/web/test_web_import.py")
+    ok()
+
+if task == "T-64":
+    tests_pass("tests/web/test_import_form.py")
+    ok()
+
+if task == "T-65":
+    tests_pass("tests/web/test_import_save.py")
+    ok()
+
+if task == "T-66":
+    tests_pass("tests/web/test_web_import.py")
+    ok()
+
+if task == "T-67":
+    smoke(11)
+    ok()
+
+
+# --- step 12: harden, HTTPS rules, CI guards -----------------------------------------------------
+
+if task == "T-68":
+    tests_fail("tests/web/test_https.py", "tests/web/test_errors.py")
+    ok()
+
+if task == "T-69":
+    tests_pass("tests/web/test_https.py")
+    ok()
+
+if task == "T-70":
+    tests_pass("tests/web/test_errors.py")
+    ok()
+
+if task == "T-71":
+    d = read("Dockerfile")
+    if len(re.findall(r"^FROM ", d, re.M)) < 2:
+        fail("Dockerfile is not multi-stage")
+    need(d, r"^USER (?!root\b|0\b)\S+", "Dockerfile does not switch to a non-root user")
+    need(d, r"^HEALTHCHECK .*/healthz", "Dockerfile has no HEALTHCHECK on /healthz")
+    smoke(12)
+    ok()
+
+if task == "T-72":
+    pp = read("pyproject.toml")
+    need(pp, r"banned-api", "Ruff has no banned-api rules")
+    need(pp, r'"boto3"', "Ruff does not ban boto3 (CO-17)")
+    need(pp, r'"tools\.governance_check"', "Ruff does not ban CLI imports (CO-19)")
+    if run("poetry", "run", "ruff", "check", ".").returncode != 0:
+        fail("ruff check fails")
+    r = poetry("python", "tests/ci/check_rules.py", "all")
+    if r.returncode != 0:
+        fail("check_rules.py all fails\n" + r.stdout[-1500:])
+    need(workflows(), r"tests/ci/check_rules\.py", "CI does not run check_rules.py")
+    ok()
+
+if task == "T-73":
+    w = workflows()
+    need(w, r"osv-scanner", "CI has no osv-scanner job")
+    need(w, r"gitleaks", "CI has no gitleaks job")
+    need(w, r"(?i)poetry[=@ ]=?\d+\.\d+|POETRY_VERSION", "CI does not pin Poetry")
+    a = read("docs/specs/architecture.md")
+    need(a, r"osv-scanner", "architecture.md §3 does not list osv-scanner")
+    need(a, r"gitleaks", "architecture.md §3 does not list gitleaks")
+    ok()
+
+if task == "T-74":
+    smoke("e2e")
+    ok()
+
+
+# --- step 13: retire the CLI ---------------------------------------------------------------------
+
+if task == "T-75":
+    files_gone("tools/governance_check.py", "tests/test_governance_check.py", "config/path_config.json",
+               "input", "output")
+    tests_pass("tests/web/test_web_golden_pipeline.py", "tests/web/test_evidence_parity.py",
+               "tests/web/test_web_import.py")
+    ok()
+
+if task == "T-76":
+    r = run("git", "grep", "--untracked", "-n", "get_paths", "--", "tools", "tests", "csflite")
+    if r.stdout.strip():
+        fail("get_paths is still named:\n" + r.stdout[:800])
+    r = poetry("pytest", "-p", "no:cacheprovider")
+    if r.returncode != 0:
+        fail("full test suite fails\n" + r.stdout[-1500:])
+    ok()
+
+if task == "T-77":
+    refuse(read("pyproject.toml"), r'"tools\.governance_check"', "the CO-19 Ruff ban is still there")
+    if run("poetry", "run", "ruff", "check", ".").returncode != 0:
+        fail("ruff check fails")
+    ok()
+
+if task == "T-78":
+    r = run("git", "grep", "--untracked", "-n", "-E", r"governance_check|path_config|get_paths", "--",
+            "*.py", "*.toml", "*.yml", "*.yaml", "*.json", "*.cfg", "*.ini", "Dockerfile", ":!harness")
+    if r.stdout.strip():
+        fail("code, test or config still names the CLI:\n" + r.stdout[:1000])
+    c = baseline()
+    if not c:
+        fail("CO-4 names no baseline commit")
+    helpers_unchanged(c)
+    ok()
+
+
+# --- step 14: docs -------------------------------------------------------------------------------
+
+CLI = r"governance_check\.py|path_config\.json|poetry run python tools/"
+
+if task == "T-79":
+    b = read("docs/specs/csflite-spec-brief.md")
+    for n in ("2", "4", "5", "6", "7"):
+        s = section(b, rf"## {n}\.")
+        if not s:
+            fail(f"brief §{n} not found")
+        refuse(s, CLI, f"brief §{n} still describes the CLI")
+    refuse(section(b, r"## 3\."), r"path_config\.json", "brief §3 still has the path configuration contract")
+    need(row("docs/specs/standards-gaps.md", "G-5"), r"RESOLVED", "G-5 not marked RESOLVED")
+    docs_only({"T-1", "T-2", "T-3", "T-4", "T-73", "T-79"})
+    ok()
+
+if task == "T-80":
+    g = read("docs/GETTING_STARTED.md")
+    for pat, what in ((r"\.env", ".env"), (r"docker compose up", "docker compose up"), (r"migrate", "migrate"),
+                      (r"CSFLITE_PUBLIC", "public mode"), (r"TLS", "the TLS proxy")):
+        need(g, pat, f"GETTING_STARTED does not cover {what}")
+    refuse(g, CLI, "GETTING_STARTED still tells the reader to run the CLI")
+    sm = read("tests/container/smoke.py")
+    for cmd in re.findall(r"docker compose [a-z]+", g):
+        if cmd not in sm:
+            fail(f"GETTING_STARTED uses '{cmd}', which smoke.py does not")
+    ok()
+
+if task == "T-81":
+    for p in ("README.md", "docs/CONTRIBUTING.md"):
+        refuse(read(p), CLI, f"{p} still tells the reader to run the CLI")
+    ok()
+
+if task == "T-82":
+    a = section(read("AGENTS.md"), r"## Architecture")
+    refuse(a, CLI, "AGENTS.md Architecture still describes the CLI")
+    need(a, r"csflite/", "AGENTS.md Architecture does not describe the csflite/ layout")
+    need(a, r"tests/web/", "AGENTS.md Architecture does not name tests/web/")
+    ok()
+
+if task == "T-83":
+    s = "docs/specs/standards.md"
+    need(row(s, "CO-19"), r"(?i)retired", "CO-19 not marked retired")
+    ids = re.findall(r"^\| ((?:CO|INV)-\d+) ", read(f"harness/plans/{PLAN}/{PLAN}.plan.md"), re.M)
+    left = [i for i in dict.fromkeys(ids)
+            if i not in ("CO-19", "INV-24") and re.search(r"\|\s*unbuilt\s*\|", row(s, i))]
+    if left:
+        fail("rows still unbuilt: " + ", ".join(left))
+    ok()
+
+if task == "T-84":
+    docs_only(set().union(*DOCS.values()))
+    ok()
+
+fail(f"unknown task '{task}'")
+PY

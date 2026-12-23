@@ -1,3 +1,0 @@
-# Approval hash. The plan hash ignores the Status column.
-09d50d49fdf111d3bf06a9917b0807496d13200df2ef3c087bdc9c8bee5d5270  bash-rules.plan.md
-ddceeb10f7f1879be2d332e92f0d6ce230f057af34746ef50a0d191f05419e03  bash-rules.check.sh

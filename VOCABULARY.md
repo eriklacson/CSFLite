@@ -22,6 +22,8 @@ Each part of jig has one name. Use these names in every file. The last column li
 | **approval hash** | A hash of the plan and its check script at approval, ignoring the status column. | `harness/plans/<stub>/<stub>.approved.sha` | — |
 | **STUCK / BUDGET** | Why a loop stopped early: an unanswered question, or the round limit was reached. | Recorded in the log | — |
 | **gate** | Checks that cover the whole system and run every round. | `harness/plans/<stub>/<stub>.gate.yaml` | part of `verify.sh` |
+| **reviewer** | A read-only agent that checks a proposed change against the project's standards and records, and returns a review. It never edits files and never approves. Each coding tool reaches it through a short pointer file. | `harness/reviewers/<name>.reviewer.md` | — |
+| **review** | What one reviewer run found. One file per run. Each finding has its own status. A person decides on every finding. | `docs/reviews/<NNNN>-<name>.review.md` | — |
 | **plan approval**, **release approval** | The two points where a person must say yes. | The six-stage process | judgment gate, authorization gate, approval gate |
 | **ruleset** | Rules about the software being built, each tied to a check the agent cannot change. A project picks exactly one, or keeps these rules in its own standards record. No ruleset builds on another. | `rulesets/<name>/` | context (as a layer), regime |
 | **process rule** | A rule about the jig process itself: how tasks, scopes and plans are written and closed. Applies to every project, whatever its ruleset. | `harness/rules.md` | — |
@@ -45,6 +47,8 @@ Every file the process produces is named `<stub>.<type>.<extension>`. The stub s
 | gate | `.yaml` | the scope's stub | `01-login.gate.yaml` | same as the plan |
 | log | `.jsonl` | the scope's stub | `01-login.log.jsonl` | `harness/plans/<stub>/` |
 | approved, tests | `.sha` | the scope's stub | `01-login.tests.sha` | `harness/plans/<stub>/` |
+| reviewer | `.md` | the reviewer's name | `architecture.reviewer.md` | `harness/reviewers/` |
+| review | `.md` | four-digit number and name | `0001-login-routes.review.md` | `docs/reviews/` |
 
 Rules:
 
@@ -57,6 +61,7 @@ Rules:
 ## Words with one meaning here
 
 - A **gate** is a set of checks that runs every round. The points where a person says yes are called approvals.
+- A **check** is a command that passes or fails. What a reviewer returns is a **review**, never a check.
 - **Context** means what the agent is given to read. Rules about the software live in a **ruleset**. Rules about the process live in `harness/rules.md`.
 
 ## How the six stages line up

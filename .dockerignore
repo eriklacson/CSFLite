@@ -1,0 +1,13 @@
+# Keep data, secrets, environments and history out of the build context.
+var/
+.env
+.venv
+.git
+**/__pycache__
+.pytest_cache
+.ruff_cache
+docs/
+harness/
+tests/
+input/
+output/

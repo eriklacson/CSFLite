@@ -1,0 +1,21 @@
+name: Container smoke check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - name: Build the image
+        run: docker compose --env-file /dev/null build
+
+      - name: Run the container smoke check
+        # The script makes its own random secret key for each run (decision 23).
+        run: python3 tests/container/smoke.py 2

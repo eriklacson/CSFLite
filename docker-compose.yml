@@ -1,0 +1,13 @@
+# Local profile (design §11, INV-15). One service, published on loopback only.
+# Compose reads .env for the values below. Copy .env.example to .env first.
+services:
+  csflite:
+    build: .
+    image: csflite:local
+    ports:
+      - "127.0.0.1:${PORT:-8000}:${PORT:-8000}"
+    environment:
+      PORT: ${PORT:-8000}
+      CSFLITE_SECRET_KEY: ${CSFLITE_SECRET_KEY:-}
+      CSFLITE_DEBUG: ${CSFLITE_DEBUG:-false}
+    restart: unless-stopped

@@ -61,7 +61,9 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | Auth | Django session cookie, one operator password from `CSFLITE_PASSWORD`, public mode only (`CSFLITE_PUBLIC=true`) | 5.2.20, built into Django | CONFIRMED | design §10, ADR-0007 |
 | Container | `python:3.12.15-slim`, multi-stage, non-root; Docker Compose locally | 3.12.15. Poetry 2.4.3 in the build stage only | CONFIRMED | design §11, §12. `Dockerfile`. The image tag was confirmed when the image first built, 2026-12-24 |
 | Hosting / deploy target | The operator's own machine (local profile), or a network or cloud account they control (network run, no template). Hosted profiles in Phase 7 (ADR-0011) | Run by the operator | CONFIRMED | ADR-0011 |
-| CI | GitHub Actions on Python 3.12: `actions/checkout` v4, `actions/setup-python` v5, Poetry, Black, Ruff, Bandit, pytest | Black 26.3.1, Ruff 0.12.8, Bandit 1.8.6, pytest 9.0.3. Poetry is not pinned | PARTIAL | `AGENTS.md`, `.github/workflows/python-lint.yaml`, `poetry.lock`. See OI-13 |
+| CI | GitHub Actions on Python 3.12: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0, Poetry, Black, Ruff, Bandit, pytest, the container smoke check, and the two scans below | Poetry 2.4.3, Black 26.3.1, Ruff 0.12.8, Bandit 1.8.6, pytest 9.0.3. Actions pinned to full release tags (OI-13) | CONFIRMED | `AGENTS.md`, `.github/workflows/`, `poetry.lock`. OI-13 resolved |
+| Secret scan | gitleaks over the full git history, run in CI from its official image `ghcr.io/gitleaks/gitleaks` (INV-18) | 8.30.1 | CONFIRMED | `.github/workflows/security.yaml`. G-15. Latest release on 2026-12-24 |
+| Dependency scan | osv-scanner over `poetry.lock`, run in CI from its official image `ghcr.io/google/osv-scanner` (INV-28) | 2.8.1 | CONFIRMED | `.github/workflows/security.yaml`. Latest release on 2026-12-24 |
 
 ---
 

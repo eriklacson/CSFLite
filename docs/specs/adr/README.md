@@ -20,3 +20,4 @@ found. A finding settled by a decision links to the ADR.
 | [0011](ADR-0011-phase4-ships-container-only.md) | Phase 4 ships the container only; hosted profiles in Phase 7 |
 | [0012](ADR-0012-least-access-agent-settings.md) | Agent tool settings follow least access |
 | [0013](ADR-0013-phase4-build-decisions.md) | Phase 4 build decisions: layout, web tests, logout, report helpers |
+| [0014](ADR-0014-phase4-plan-amendment-1.md) | Phase 4 plan amendment 1: T-5 Django version and T-18 check fix |

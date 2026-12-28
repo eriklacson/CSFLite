@@ -1,6 +1,7 @@
 # Keep data, secrets, environments and history out of the build context.
 var/
 .env
+.env.local
 .venv
 .git
 **/__pycache__

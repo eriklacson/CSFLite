@@ -86,6 +86,18 @@ def stop(env):
     compose("down", "--volumes", "--remove-orphans", env=env, check_rc=False)
 
 
+def check_image_and_logs(env):
+    r = compose("exec", "-T", SERVICE, "test", "-e", "/app/csflite/settings_test.py", env=env, check_rc=False)
+    check(r.returncode == 1, "the test-only settings are not in the image")
+    cid = compose("ps", "-q", SERVICE, env=env).stdout.strip()
+    logs = subprocess.run(  # noqa: S603
+        ["docker", "logs", cid], capture_output=True, text=True, timeout=60  # noqa: S607
+    )
+    check("Listening at" in logs.stdout, "Gunicorn logs to stdout")
+    check(logs.stderr.strip() == "", "nothing is logged to stderr")
+    check("control" not in logs.stdout.lower(), "Gunicorn's control socket is off")
+
+
 def step_2():
     key = secrets.token_urlsafe(50)
 
@@ -105,6 +117,7 @@ def step_2():
         check(uid not in ("", "0"), f"the app runs as a non-root user (uid {uid})")
         r = compose("exec", "-T", SERVICE, "sh", "-c", "command -v poetry", env=env, check_rc=False)
         check(r.returncode != 0, "Poetry is not in the image")
+        check_image_and_logs(env)
     finally:
         stop(env)
 

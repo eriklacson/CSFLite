@@ -27,6 +27,7 @@ bandit = "^1.8.6"
 pre-commit = "^4.2.0"
 pytest = "^9.0.3"
 pytest-django = "4.14.0"
+pyyaml = "6.0.3"
 
 [tool.pytest.ini_options]
 addopts = "-q --maxfail=1 --disable-warnings"

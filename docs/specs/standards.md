@@ -90,7 +90,7 @@ The template's tenant rows (tenant identity from the session, tenant scoping in 
 | INV-7 | A Result **MUST** require all 25 responses answered | Result | Scoring guard for blank responses. Missing rows are not caught by it | [P] | installed (in part) | PARTIAL | schema M-3. design §14. G-19 |
 | INV-8 | A `Result` row **MUST NOT** be updated after it is written. It **MUST** store `lookup_digest`, the SHA-256 of `csf_lookup.csv` as loaded at boot. A past result **MUST NOT** change when the lookup is reweighted | Result | Reweighting acceptance test. *mechanism proposed*: model code that refuses an update | [P] | unbuilt | PARTIAL | design §8, §17. schema M-5. arch TB-7. G-3, G-12 |
 | INV-9 | Web CSV exports **MUST** be byte-identical to `tests/fixtures/golden/` for the same responses. They **MUST NOT** carry `notes` or evidence columns. This match gates deleting the CLI | export route | `tests/test_golden_pipeline.py` for the scoring code. `tests/web/test_web_golden_pipeline.py` for the web exports (ADR-0013) | [P] | installed (CLI only). Web extension unbuilt | CONFIRMED | AD-10. design §8, §15, §17 |
-| INV-10 | `data/csf_lookup.csv` **MUST** pass `tests/test_csf_lookup_data.py` | `data/csf_lookup.csv` | `tests/test_csf_lookup_data.py` | [P] | installed | CONFIRMED | arch TB-7. Behavior on a bad file at boot is open: G-18 |
+| INV-10 | `data/csf_lookup.csv` **MUST** pass `tests/test_csf_lookup_data.py` | `data/csf_lookup.csv` | `tests/test_csf_lookup_data.py` | [P] | installed | CONFIRMED | arch TB-7. A bad file at boot stops the app: F-9 (G-18) |
 | INV-27 | Every `csf_subcategory_id` in reference data **MUST** be validated against NIST CSWP 29 before it is added | `data/csf_lookup.csv` | `tests/test_csf_lookup_data.py` checks the ID format (`ID_PATTERN`), and that every ID is in `tests/fixtures/cswp29/subcategory_ids.csv`, the 106 subcategory IDs from CSWP 29 Appendix A | [P] | installed | CONFIRMED | brief §3 Design Rules. Fixture built 2026-12-23 (plan phase4-web-interface, decision 20) |
 
 ### Evidence files
@@ -152,7 +152,7 @@ What the system does when something breaks. Per-service failure behavior lives i
 | F-6 | Unanswered or invalid response | Form submit | Form validation | fail-closed | The form blocks progress. Nothing is defaulted | Answer the question | CONFIRMED | design §16, §17 |
 | F-7 | Import fails validation | Import submit | Form rules, then scoring guards | fail-closed | Error names the offending subcategories. No assessment is created | Fix the CSV and import again | CONFIRMED | design §14 |
 | F-8 | Evidence rejected (extension or size) | Upload | Form validation | fail-closed for the file | Form error. The section keeps its answers | Choose another file | CONFIRMED | design §8 |
-| F-9 | `csf_lookup.csv` missing or invalid at boot | Boot | Test suite only, before build | UNSPECIFIED | | | UNSPECIFIED | arch TB-7. G-18 |
+| F-9 | `csf_lookup.csv` missing, unreadable or invalid at boot. Invalid means it fails the checks INV-10 names | Boot | Startup check of the file at `CSFLITE_CSF_LOOKUP` | fail-closed | The app does not start. The error names the path it tried and the setting `CSFLITE_CSF_LOOKUP` | Fix the file, or set `CSFLITE_CSF_LOOKUP` to a good file, and restart | CONFIRMED | **Approved (not derived, architect 2026-12-28).** arch TB-7. G-18. The path stays a setting (G-26) |
 | F-10 | Container restarts during an export | Restart | none | degrade | The temporary export file is lost | Request the export again | CONFIRMED | design §11 |
 | F-11 | Results requested with fewer than 25 answers | Results view | Scoring guard catches blanks. It does not catch missing rows (design §14) | fail-closed for blanks. UNSPECIFIED for missing rows | Not stated | | PARTIAL | schema M-3. design §14. G-19 |
 | F-12 | Wrong or blank password on `/login` | Login submit | Password check (INV-31) | fail-closed | The login form is shown again with "Wrong password.", status 200. No session is created | Try again. Each failure counts toward the `/login` limit in §6 | CONFIRMED | **Approved (not derived, architect 2026-12-28).** The app logs "login failed" without the typed value (INV-18, §4). OI-3, OI-5 |
@@ -218,8 +218,8 @@ A network run can be publicly reachable, and its data class is not stated. That 
 | With a locus assigned | 32 |
 | Install status: installed | 14, most only in part (CO-11, CO-12, CO-15, CO-20, INV-1, INV-2, INV-5, INV-7, INV-9, INV-10, INV-18, INV-24, INV-27, INV-28) |
 | Install status: proven | 0 |
-| Failure modes with defined behavior | 6 of 12 (F-5 to F-8, F-10, F-12). F-11 in part. F-1 is n/a. F-3 is n/a until Phase 7 (ADR-0011). 3 UNSPECIFIED (F-2, F-4, F-9) |
-| Security-relevant paths failing open | 0 declared. F-12 (login) is fail-closed |
+| Failure modes with defined behavior | 7 of 12 (F-5 to F-10, F-12). F-11 in part. F-1 is n/a. F-3 is n/a until Phase 7 (ADR-0011). 2 UNSPECIFIED (F-2, F-4) |
+| Security-relevant paths failing open | 0 declared. F-9 (reference data) and F-12 (login) are fail-closed |
 
 Counts only. Coverage and sequencing stay on separate axes.
 

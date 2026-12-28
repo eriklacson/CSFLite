@@ -71,7 +71,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | ID | Type | Gap | Sources | What `standards.md` does now | Owner | Affects |
 |---|---|---|---|---|---|---|
 | G-17 | SILENT | No behavior is stated for an unreachable database, failing or slow object storage (Phase 7, ADR-0011), or an unhandled exception. No error page rule | — | F-2, F-4 UNSPECIFIED. F-3 n/a until Phase 7 (ADR-0011) | Architect | F-2, F-3, F-4 |
-| G-18 | SILENT | Bad reference data at boot. `csf_lookup.csv` is checked by the test suite only. No source says what the app does if the file is missing or invalid at boot | arch TB-7. design §8 | F-9 UNSPECIFIED | Architect | F-9, INV-10 |
+| G-18 | SILENT | Bad reference data at boot. `csf_lookup.csv` is checked by the test suite only. No source says what the app does if the file is missing or invalid at boot | arch TB-7. design §8 | RESOLVED 2026-12-28. The architect decided: the app refuses to start. The error names the path it tried and the setting `CSFLITE_CSF_LOOKUP`, so the operator can point it to another file. F-9 is now specified | Architect | F-9, INV-10 |
 | G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | F-11 and INV-7 PARTIAL | Architect | INV-7, F-11 |
 
 ### Logging, environments, limits
@@ -81,6 +81,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | G-20 | SILENT | Log content and retention. Nothing on secrets or organization data in logs, or how long logs are kept | arch §6 | Log content: RESOLVED 2026-10-24, architect approved both §4 rules. Retention still UNSPECIFIED | Architect | §4 |
 | G-21 | SILENT | Environments. An operator-deployed network run can be publicly reachable, but its data class is not stated. arch OI-9 implies real data. A network run's deploy trigger is the operator's own. No preview or staging environment is defined | design §11. arch OI-9 | §5 rows UNSPECIFIED | Architect | §5 |
 | G-22 | SILENT | Limits. No rule for files per response, import CSV size, Django upload memory settings, request timeout, or pagination of `/` | design §8, §13 | §6 rows UNSPECIFIED or PARTIAL | Architect | §6 |
+| G-26 | SILENT | Fixed paths or settings. CHK-0007 #4 asked whether `CSFLITE_CSF_LOOKUP` and `CSFLITE_MEDIA_ROOT` should become fixed paths, as the database path did (CHK-0010 F-11). No source recorded an answer | CHK-0007 #4. design §9 | RESOLVED 2026-12-28. The architect decided: both stay settings the operator can change. The design §9 paths stay the defaults | Architect | CO-7, CO-20, F-9 |
 
 ---
 
@@ -122,10 +123,11 @@ These are recorded in the sources already. They are listed here only for the sta
 |---|---|
 | Conflicts | 7 (G-1 to G-5, G-23, G-24) |
 | Decisions without an ADR | 1 (G-7) |
-| Silent | 15 (G-8 to G-15, G-17 to G-22, G-25) |
+| Silent | 16 (G-8 to G-15, G-17 to G-22, G-25, G-26) |
 | Unverified | 2 (G-6, G-16) |
 | Source open items referenced | 14 |
 | Proposed rules in `standards.md` that rest on a gap | 0. All 5 rules and 2 clauses were approved 2026-10-24 (CO-8, INV-19, INV-20, two in §4, clauses in INV-17 and INV-18) |
 | Gaps resolved by that approval | 2 (G-13, G-14). G-20 in part |
 | Gaps resolved by ADR-0011 | 1 (G-25) |
 | Gaps resolved by aligning the design | 1 (G-4) |
+| Gaps resolved by the architect 2026-12-28 | 2 (G-18, G-26) |

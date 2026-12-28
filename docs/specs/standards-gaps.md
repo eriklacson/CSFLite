@@ -100,7 +100,6 @@ These are recorded in the sources already. They are listed here only for the sta
 | arch OI-10 | Encryption in transit to PostgreSQL and Spaces not stated. Phase 7 (ADR-0011). Browser-to-app transit is decided by INV-30 | No row. Needs a rule once decided |
 | arch OI-11 | `django-storages` not confirmed on Django 5.2. Phase 7 (ADR-0011) | CO-12, INV-11 |
 | arch OI-12 | No library chosen to read `DATABASE_URL`. Phase 7 (ADR-0011) | CO-12 |
-| arch OI-13 | Poetry unpinned in CI. Actions pinned by tag, not commit | CO-12 |
 | arch OI-14 | Django 5.2 and Python 3.12 support end dates | CO-12 |
 | arch OI-15 | pandas held at 2.3.1 | CO-4, INV-9 |
 | schema OI-S3 | Weights and recommendations shared, not per organization | none in Phase 4 |

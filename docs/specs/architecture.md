@@ -43,7 +43,7 @@ CSFLite is a self-hosted web application that records whether each of 25 NIST CS
 
 ## 3. Stack
 
-In build mode, CONFIRMED means decided in the design or an ADR, with an exact version. Exact versions are held in `poetry.lock` once the application skeleton exists (AD-11). Package versions were checked on 2026-10-24 against PyPI and npm. Python 3.12.15 comes from search results for python.org and was not checked at the source. PostgreSQL 18, recorded for Phase 7, came from DigitalOcean documentation the same way. One row is UNVERIFIED and one is PARTIAL; see section 8.
+In build mode, CONFIRMED means decided in the design or an ADR, with an exact version. Exact versions are held in `poetry.lock` once the application skeleton exists (AD-11). Package versions were checked on 2026-10-24 against PyPI and npm. Python 3.12.15 comes from search results for python.org and was not checked at the source. PostgreSQL 18, recorded for Phase 7, came from DigitalOcean documentation the same way. Every row in the table below is CONFIRMED.
 
 | Layer | Component | Version | Status | Evidence |
 | --- | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | Auth | Django session cookie, one operator password from `CSFLITE_PASSWORD`, public mode only (`CSFLITE_PUBLIC=true`) | 5.2.20, built into Django | CONFIRMED | design §10, ADR-0007 |
 | Container | `python:3.12.15-slim`, multi-stage, non-root; Docker Compose locally | 3.12.15. Poetry 2.4.3 in the build stage only | CONFIRMED | design §11, §12. `Dockerfile`. The image tag was confirmed when the image first built, 2026-12-24 |
 | Hosting / deploy target | The operator's own machine (local profile), or a network or cloud account they control (network run, no template). Hosted profiles in Phase 7 (ADR-0011) | Run by the operator | CONFIRMED | ADR-0011 |
-| CI | GitHub Actions on Python 3.12: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0, Poetry, Black, Ruff, Bandit, pytest, the container smoke check, and the two scans below | Poetry 2.4.3, Black 26.3.1, Ruff 0.12.8, Bandit 1.8.6, pytest 9.0.3. Actions pinned to full release tags (OI-13) | CONFIRMED | `AGENTS.md`, `.github/workflows/`, `poetry.lock`. OI-13 resolved |
+| CI | GitHub Actions on Python 3.12: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0, Poetry, Black, Ruff, Bandit, pytest, the container smoke check, and the two scans below | Poetry 2.4.3, Black 26.3.1, Ruff 0.12.8, Bandit 1.8.6, pytest 9.0.3. Actions pinned to full release tags, except `claude-code-action`, pinned to a commit (OI-13). Runner `ubuntu-24.04` | CONFIRMED | `AGENTS.md`, `.github/workflows/`, `poetry.lock`. OI-13 resolved |
 | Secret scan | gitleaks over the full git history, run in CI from its official image `ghcr.io/gitleaks/gitleaks` (INV-18) | 8.30.1 | CONFIRMED | `.github/workflows/security.yaml`. G-15. Latest release on 2026-12-24 |
 | Dependency scan | osv-scanner over `poetry.lock`, run in CI from its official image `ghcr.io/google/osv-scanner` (INV-28) | 2.8.1 | CONFIRMED | `.github/workflows/security.yaml`. Latest release on 2026-12-24 |
 
@@ -141,7 +141,7 @@ In build mode this section is the contract. A coding agent reads it before chang
 
 ## 8. Open items
 
-Thirteen open gaps, carried forward from sections 3 to 6. OI-1 is resolved by the pins in section 3, and OI-2 is decided for now (AD-12). OI-3 to OI-7 and OI-10 are security-relevant. The Owner column is a placeholder for you to assign. Open items are dealt with just before they block.
+Twelve open gaps, carried forward from sections 3 to 6. OI-1 is resolved by the pins in section 3, OI-2 is decided for now (AD-12), and OI-13 is resolved. OI-3 to OI-7 and OI-10 are security-relevant. The Owner column is a placeholder for you to assign. Open items are dealt with just before they block.
 
 | ID | Item | Why unresolved | Owner | Blocks |
 | --- | --- | --- | --- | --- |
@@ -157,6 +157,6 @@ Thirteen open gaps, carried forward from sections 3 to 6. OI-1 is resolved by th
 | OI-10 | Encryption in transit to PostgreSQL and Spaces is not stated. Narrowed by ADR-0011: Phase 4 has no network database or object storage, so this applies from Phase 7. Browser-to-app transit is decided: HTTPS in public mode (INV-30) | Design §9 gave connection settings but not transport requirements | Architect | Phase 7 |
 | OI-11 | `django-storages` 1.14.6 lists Django support only up to 5.1, and its last release was April 2025. Nobody has declared it tested on Django 5.2 | It installs, because it only requires Django 3.2 or later, but that is not a support claim. Needs a smoke test of upload, download and delete against Django 5.2.20 | Architect | Phase 7 (ADR-0011). `django-storages` is not in the Phase 4 image |
 | OI-12 | No library is chosen to read `DATABASE_URL`. Moved to Phase 7 by ADR-0011: Phase 4 uses a fixed SQLite path and no `DATABASE_URL` | Django does not parse that setting itself | Architect | Phase 7 |
-| OI-13 | CI installs Poetry unpinned and pins GitHub Actions by major tag, not by commit. The lockfile was written by Poetry 2.4.3, and the latest is 2.5.1 | `.github/workflows/python-lint.yaml` runs the Poetry installer with no version | Architect | RESOLVED 2026-12-24. GitHub Actions are pinned to full release tags, such as `actions/checkout@v4.2.2`, not to a major tag or a commit. Poetry is pinned to an exact version in CI. Applied in plan phase4-web-interface T-18 |
+| OI-13 | RESOLVED 2026-12-24. GitHub Actions are pinned to full release tags, such as `actions/checkout@v7.0.1`, not to a major tag or a commit. One exception: `claude.yml` pins `claude-code-action` to a commit. Poetry is pinned to 2.4.3 in CI. Applied in plan phase4-web-interface T-18 |
 | OI-14 | Django 5.2 security support ends April 2028 and Python 3.12 ends October 2028. Django 6.2 LTS is due April 2027 | No upgrade plan is recorded | Architect | none |
 | OI-15 | pandas is held at 2.3.1 while 2.3.3 and 3.1.0 exist | `assess_helpers.py` must stay unchanged and byte-identical to the golden fixtures. Any bump needs the golden test run again | Architect | none |

@@ -4,7 +4,10 @@ Usage: python tests/container/smoke.py <step>
 
 Each step's demo runs in a fresh container from `docker-compose.yml`, under its own Compose project
 name, and the container is removed afterwards. Only the standard library is used. A random secret key
-is made for each run (decision 23), so no file holds a key value.
+and password are made for each run (decision 23), so no file holds a secret value.
+
+The container's `/data` comes from a new temporary folder, not the repo's `./var`, so a run never touches
+a developer's own data. A small override file swaps the mount. Everything else is the real compose file.
 
 This is a demo script that each step extends. It is not a locked test (CHK-0010 F-7).
 """
@@ -15,12 +18,21 @@ import os
 import secrets
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
+from http.cookies import SimpleCookie
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROJECT = "csflite-smoke"
 SERVICE = "csflite"
+HTTPS = {"X-Forwarded-Proto": "https"}
+HSTS = "max-age=31536000"
+
+# Set by main(): the temporary folder mounted at /data, and the override file that mounts it.
+DATA_DIR = None
+OVERRIDE = None
 
 
 class SmokeFailure(Exception):
@@ -35,7 +47,8 @@ def check(condition, message):
 
 def compose(*args, env=None, check_rc=True, timeout=900):
     # An empty env file: a developer's own .env must not change the demo.
-    cmd = ["docker", "compose", "--project-name", PROJECT, "--env-file", os.devnull, *args]
+    files = ["-f", str(PROJECT_ROOT / "docker-compose.yml"), "-f", str(OVERRIDE)]
+    cmd = ["docker", "compose", "--project-name", PROJECT, "--env-file", os.devnull, *files, *args]
     full_env = {k: v for k, v in os.environ.items() if not k.startswith("CSFLITE_") and k != "PORT"}
     full_env.update(env or {})
     r = subprocess.run(  # noqa: S603
@@ -57,6 +70,52 @@ def get(port, path, host="localhost"):
         conn.close()
 
 
+def request(port, method, path, headers=None, body=None, host="localhost"):
+    """One request over plain HTTP. Returns (status, headers as a list of pairs, body)."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.request(method, path, body=body, headers={"Host": host, **(headers or {})})
+        r = conn.getresponse()
+        return r.status, r.getheaders(), r.read().decode("utf-8", "replace")
+    finally:
+        conn.close()
+
+
+def header(headers, name):
+    return next((v for k, v in headers if k.lower() == name.lower()), None)
+
+
+class Browser:
+    """Keeps cookies between requests, as a browser behind the operator's TLS proxy would."""
+
+    def __init__(self, port):
+        self.port = port
+        self.cookies = SimpleCookie()
+        self.last_cookies = SimpleCookie()
+
+    def send(self, method, path, form=None, https=True):
+        headers = dict(HTTPS) if https else {}
+        if self.cookies:
+            headers["Cookie"] = "; ".join(f"{k}={m.value}" for k, m in self.cookies.items())
+        body = None
+        if form is not None:
+            form = {"csrfmiddlewaretoken": self.cookies["csrftoken"].value, **form}
+            body = urllib.parse.urlencode(form)
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            headers["Origin"] = "https://localhost"
+        status, got, text = request(self.port, method, path, headers, body)
+        self.last_cookies = SimpleCookie()
+        for k, v in got:
+            if k.lower() == "set-cookie":
+                self.last_cookies.load(v)
+        for name, morsel in self.last_cookies.items():
+            if morsel.value:
+                self.cookies[name] = morsel.value
+            elif name in self.cookies:
+                del self.cookies[name]
+        return status, got, text
+
+
 def wait_healthy(env, seconds=90):
     deadline = time.monotonic() + seconds
     status = "unknown"
@@ -71,6 +130,12 @@ def wait_healthy(env, seconds=90):
         time.sleep(2)
     logs = compose("logs", "--no-color", env=env, check_rc=False).stdout[-2000:]
     raise SmokeFailure(f"container did not become healthy (last status: {status})\n{logs}")
+
+
+def container_logs(env):
+    cid = compose("ps", "-q", "--all", SERVICE, env=env).stdout.strip()
+    r = subprocess.run(["docker", "logs", cid], capture_output=True, text=True, timeout=60)  # noqa: S603, S607
+    return r.stdout + r.stderr
 
 
 def run_container(env):
@@ -138,18 +203,135 @@ def step_2():
     stop({})
 
 
-STEPS = {"2": step_2}
+def refuses_to_start(env, name, what):
+    r = compose("run", "--rm", "--no-deps", SERVICE, env=env, check_rc=False, timeout=120)
+    output = r.stdout + r.stderr
+    check(r.returncode != 0, f"{what}: the container exits")
+    check(name in output and "ImproperlyConfigured" in output, f"{what}: the error names {name}")
+    for value in env.values():
+        if value.startswith("canary-"):
+            check(value not in output, f"{what}: the error does not show the password")
+    stop({})
+
+
+def step_3():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    db = DATA_DIR / "csflite.db"
+
+    print("step 3: local mode, before migrations")
+    env = {"CSFLITE_SECRET_KEY": key}
+    run_container(env)
+    try:
+        status, _, body = request(8000, "GET", "/")
+        check(status == 200 and "CSFLite is running" in body, "local mode: / opens with no login")
+        for path in ("/login", "/logout"):
+            status, _, _ = request(8000, "GET", path)
+            check(status == 404, f"local mode: {path} returns 404")
+        status, headers, _ = request(8000, "GET", "/", HTTPS)
+        check(status == 200, "local mode: no HTTPS redirect")
+        check(header(headers, "Strict-Transport-Security") is None, "local mode: no HSTS")
+        check(not db.exists(), "starting the app does not create the database")
+    finally:
+        stop(env)
+
+    print("step 3: migrations")
+    r = compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    check(db.is_file(), "migrate creates csflite.db in the mounted data folder")
+    check("Applying sessions" in r.stdout, "migrate creates the session table")
+    stop({})
+
+    print("step 3: startup guards")
+    refuses_to_start({"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true"}, "CSFLITE_PASSWORD", "public, no password")
+    refuses_to_start(
+        {"CSFLITE_SECRET_KEY": key, "CSFLITE_ALLOWED_HOSTS": "csflite.example.com", "CSFLITE_PASSWORD": password},
+        "CSFLITE_ALLOWED_HOSTS",
+        "other hosts without public mode",
+    )
+    refuses_to_start(
+        {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password, "CSFLITE_DEBUG": "true"},
+        "CSFLITE_DEBUG",
+        "debug in public mode",
+    )
+
+    print("step 3: public mode")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        print("  ok  the container is healthy in public mode")
+        status, headers, _ = request(8000, "GET", "/")
+        check(status == 301 and header(headers, "Location") == "https://localhost/", "plain HTTP redirects to HTTPS")
+        status, headers, body = request(8000, "GET", "/healthz")
+        check(status == 200 and body.strip() == "ok", "/healthz answers over plain HTTP with no login")
+        check(header(headers, "Strict-Transport-Security") is None, "plain /healthz carries no HSTS")
+
+        status, headers, _ = browser.send("GET", "/")
+        check(status == 302 and header(headers, "Location") == "/login", "a page with no session goes to /login")
+        check(header(headers, "Strict-Transport-Security") == HSTS, f"HTTPS responses carry HSTS {HSTS}")
+        status, _, body = browser.send("GET", "/login")
+        check(status == 200 and 'type="password"' in body, "/login shows the password form")
+        check(browser.last_cookies["csrftoken"]["secure"], "the CSRF cookie is Secure")
+
+        status, _, body = browser.send("POST", "/login", {"password": "wrong"})
+        check(status == 200 and "Wrong password." in body, "a wrong password shows an error")
+        status, headers, _ = browser.send("GET", "/")
+        check(status == 302, "a wrong password does not sign in")
+
+        status, headers, _ = browser.send("POST", "/login", {"password": password})
+        check(status == 302 and header(headers, "Location") == "/", "the right password signs in")
+        session = browser.last_cookies["sessionid"]
+        check(session["secure"] and session["httponly"], "the session cookie is Secure and HttpOnly")
+        check(session["samesite"] == "Lax", "the session cookie is SameSite=Lax")
+        status, _, body = browser.send("GET", "/")
+        check(status == 200 and "CSFLite is running" in body, "signed in, / opens")
+    finally:
+        logs = container_logs(env)
+        stop(env)
+    check("login failed" in logs, "a wrong password is logged as login failed")
+    check(password not in logs, "the password never appears in the logs")
+
+    print("step 3: restart")
+    run_container(env)
+    try:
+        status, _, body = browser.send("GET", "/")
+        check(status == 200 and "CSFLite is running" in body, "after a restart you are still signed in")
+        status, headers, _ = browser.send("POST", "/logout", {})
+        check(status == 302 and header(headers, "Location") == "/login", "logout returns you to /login")
+        status, headers, _ = browser.send("GET", "/")
+        check(status == 302 and header(headers, "Location") == "/login", "after logout, pages need the login again")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3}
+
+
+def prepare_data_dir(root):
+    """A fresh /data for this run. The container's user (uid 10001) must be able to write it."""
+    global DATA_DIR, OVERRIDE
+    DATA_DIR = Path(root) / "var"
+    DATA_DIR.mkdir()
+    # A throwaway folder that only this run uses. The container runs as another user, so it needs write
+    # access. Without the sticky bit, this script can still delete the files the container writes there.
+    DATA_DIR.chmod(0o777)  # noqa: S103
+    OVERRIDE = Path(root) / "compose.smoke.yml"
+    OVERRIDE.write_text(
+        "services:\n  csflite:\n    volumes:\n      - " + json.dumps(f"{DATA_DIR}:/data") + "\n", encoding="utf-8"
+    )
 
 
 def main(argv):
     if len(argv) != 2 or argv[1] not in STEPS:
         print(f"usage: smoke.py <step>, step one of {', '.join(STEPS)}", file=sys.stderr)
         return 2
-    try:
-        STEPS[argv[1]]()
-    except SmokeFailure as e:
-        print(f"FAIL {e}", file=sys.stderr)
-        return 1
+    with tempfile.TemporaryDirectory(prefix="csflite-smoke-") as root:
+        prepare_data_dir(root)
+        try:
+            STEPS[argv[1]]()
+        except SmokeFailure as e:
+            print(f"FAIL {e}", file=sys.stderr)
+            return 1
     print(f"PASS smoke step {argv[1]}")
     return 0
 

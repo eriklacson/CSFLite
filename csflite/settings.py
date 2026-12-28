@@ -55,6 +55,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "csflite.assessments.login.PublicModeLoginMiddleware",  # INV-17: public mode needs a signed-in session
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",  # INV-19: stays on for every POST route
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -68,9 +69,28 @@ TEMPLATES = [
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "csflite.assessments.context_processors.login",
+            ]
+        },
     },
 ]
+
+# HTTPS rules, public mode only (INV-30, design §10). Public mode runs behind the operator's TLS proxy.
+# A request is HTTPS only when the proxy sets `X-Forwarded-Proto: https`. Plain HTTP is redirected,
+# except `/healthz`, which the container health check calls over plain HTTP. HSTS covers this host only.
+# Local mode runs over plain HTTP on loopback, so none of this applies there.
+if CSFLITE_PUBLIC:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
 
 # SQLite at a fixed path. No setting moves it (design §9). Migrations are a separate command, never run
 # at startup (INV-25). Django's SQLite backend turns foreign key enforcement on for every connection (INV-23).
@@ -81,8 +101,18 @@ DATABASES = {
     }
 }
 
-# Sessions live in the database, so they survive a restart (INV-32).
+# Sessions live in the database, so they survive a restart (INV-32). A session lasts 12 hours from
+# sign-in. The login view fixes its end time, so activity does not extend it.
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 12 * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+# The `/login` rate limit counts wrong passwords here. The local-memory cache is shared by the whole app
+# because Gunicorn runs one worker (standards §6, AD-3). It resets on restart.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

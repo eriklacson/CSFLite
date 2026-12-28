@@ -1,13 +1,21 @@
 # Local profile (design §11, INV-15). One service, published on loopback only.
 # Compose reads .env for the values below. Copy .env.example to .env first.
+# Migrations are a separate command, never run on start (INV-25):
+#   docker compose run --rm csflite python manage.py migrate
 services:
   csflite:
     build: .
     image: csflite:local
     ports:
       - "127.0.0.1:${PORT:-8000}:${PORT:-8000}"
+    volumes:
+      # The host's ./var holds the SQLite file and evidence. ./data holds csf_lookup.csv, not organization data.
+      - ./var:/data
     environment:
       PORT: ${PORT:-8000}
       CSFLITE_SECRET_KEY: ${CSFLITE_SECRET_KEY:-}
       CSFLITE_DEBUG: ${CSFLITE_DEBUG:-false}
+      CSFLITE_PUBLIC: ${CSFLITE_PUBLIC:-}
+      CSFLITE_PASSWORD: ${CSFLITE_PASSWORD:-}
+      CSFLITE_ALLOWED_HOSTS: ${CSFLITE_ALLOWED_HOSTS:-}
     restart: unless-stopped

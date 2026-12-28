@@ -16,6 +16,9 @@ jobs:
       - name: Build the image
         run: docker compose build
 
-      - name: Run the container smoke check
-        # The script makes its own random secret key for each run (decision 23).
+      - name: Run the container smoke check, step 2
+        # The script makes its own random secret key and password for each run (decision 23).
         run: python3 tests/container/smoke.py 2
+
+      - name: Run the container smoke check, step 3
+        run: python3 tests/container/smoke.py 3

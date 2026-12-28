@@ -10,7 +10,7 @@ from datetime import timedelta
 import pytest
 from django.test import Client
 
-HTTPS = {"HTTP_X_FORWARDED_PROTO": "https"}
+HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": "testserver"}
 WRONG = "Wrong password."
 
 

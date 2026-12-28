@@ -3,7 +3,7 @@
 import pytest
 from django.test import Client
 
-HTTPS = {"HTTP_X_FORWARDED_PROTO": "https"}
+HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": "testserver"}
 
 
 def _sign_in(client, password):

@@ -141,15 +141,15 @@ In build mode this section is the contract. A coding agent reads it before chang
 
 ## 8. Open items
 
-Twelve open gaps, carried forward from sections 3 to 6. OI-1 is resolved by the pins in section 3, OI-2 is decided for now (AD-12), and OI-13 is resolved. OI-3 to OI-7 and OI-10 are security-relevant. The Owner column is a placeholder for you to assign. Open items are dealt with just before they block.
+Twelve open gaps, carried forward from sections 3 to 6. OI-1 is resolved by the pins in section 3, OI-2 is decided for now (AD-12), and OI-3, OI-4, OI-5 and OI-13 are resolved. OI-3 to OI-7 and OI-10 are security-relevant. The Owner column is a placeholder for you to assign. Open items are dealt with just before they block.
 
 | ID | Item | Why unresolved | Owner | Blocks |
 | --- | --- | --- | --- | --- |
 | OI-1 | RESOLVED 2026-10-24. Versions of Django, PostgreSQL, Gunicorn, WhiteNoise, htmx and `django-storages` (Phase 7, ADR-0011) are now pinned in section 3 | Pinned by AD-11 | Architect | none |
 | OI-2 | Where the public-mode login is checked. Decided for now: in middleware (AD-12) | Design §10 says a session cookie but not the enforcement point. Middleware chosen 2026-10-24. Reopen only if it blocks | Architect | TB-1 |
-| OI-3 | How the operator password is stored and compared | Design §9 says it comes from the environment, not how it is checked | Architect | TB-1 |
-| OI-4 | Session cookie flags `HttpOnly` and `SameSite`, and session lifetime. `Secure` is decided: on in public mode (ADR-0011, INV-30) | Not specified. A password on a network needs them stated | Architect | TB-1, public mode |
-| OI-5 | Rate limiting on the login route | Not specified. One password on a network is open to guessing | Architect | TB-1, public mode |
+| OI-3 | RESOLVED 2026-12-28. How the operator password is stored and compared. Kept as a plain value from `CSFLITE_PASSWORD`, in memory only, compared with `constant_time_compare`. A right password starts a new session ID (standards.md INV-31) | Design §9 said it comes from the environment, not how it is checked. Architect decided 2026-12-28 | Architect | none |
+| OI-4 | RESOLVED 2026-12-28. Session cookie flags `HttpOnly` and `SameSite`, and session lifetime. `HttpOnly` on, `SameSite=Lax`, 12 hours from sign-in, not extended by activity (standards.md INV-32). `Secure` is on in public mode (ADR-0011, INV-30) | Was not specified. Architect decided 2026-12-28 | Architect | none |
+| OI-5 | RESOLVED 2026-12-28. Rate limiting on the login route. At most 10 wrong passwords per minute across the whole app, then HTTP 429 until the minute ends (standards.md §6) | Was not specified. Architect decided 2026-12-28 | Architect | none |
 | OI-6 | Upload checks beyond the file extension | The allowlist is by extension only, so a renamed file passes | Architect | TB-6 |
 | OI-7 | Evidence is not encrypted at rest by the application and not scanned for malware | Accepted in design §18 as an operator responsibility. Encryption at rest depends on the operator's host | Architect | none |
 | OI-8 | No audit trail of who changed a response, or when | Not in the design | Architect | none |

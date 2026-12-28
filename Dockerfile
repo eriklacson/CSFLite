@@ -29,7 +29,9 @@ ENV PYTHONUNBUFFERED=1 \
     PORT=8000
 
 RUN groupadd --system --gid 10001 csflite \
-    && useradd --system --uid 10001 --gid csflite --no-create-home --shell /usr/sbin/nologin csflite
+    && useradd --system --uid 10001 --gid csflite --no-create-home --shell /usr/sbin/nologin csflite \
+    && mkdir /data \
+    && chown csflite:csflite /data
 
 COPY --from=build /opt/venv /opt/venv
 

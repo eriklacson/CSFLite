@@ -6,6 +6,14 @@
   <title>{% block title %}CSFLite{% endblock %}</title>
 </head>
 <body>
+  {% if signed_in %}
+  <header>
+    <form method="post" action="/logout">
+      {% csrf_token %}
+      <button type="submit">Sign out</button>
+    </form>
+  </header>
+  {% endif %}
   <main>
     {% block content %}{% endblock %}
   </main>

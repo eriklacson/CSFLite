@@ -1,0 +1,12 @@
+{% extends "assessments/base.html" %}
+{% block title %}Sign in · CSFLite{% endblock %}
+{% block content %}
+<h1>Sign in to CSFLite</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/login">
+  {% csrf_token %}
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+  <button type="submit">Sign in</button>
+</form>
+{% endblock %}

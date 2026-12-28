@@ -1,21 +1,45 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CSFLite{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'assessments/styles.css' %}">
+  <style>
+    body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)}
+    a{color:var(--color-accent-700);text-decoration:none}
+    a:hover{color:var(--color-accent-900);text-decoration:underline}
+    a.btn:hover{text-decoration:none}
+  </style>
 </head>
 <body>
-  {% if signed_in %}
-  <header>
-    <form method="post" action="/logout">
-      {% csrf_token %}
-      <button type="submit">Sign out</button>
-    </form>
+<div style="min-height:100vh;display:flex;flex-direction:column">
+  <header class="nav" style="border-bottom:1px solid var(--color-divider);justify-content:space-between;position:sticky;top:0;background:var(--color-bg);z-index:5">
+    <div style="display:flex;align-items:baseline;gap:14px">
+      <a href="/" class="nav-brand" style="font-family:var(--font-heading);font-size:22px;letter-spacing:.02em;color:var(--color-text)">CSFLite</a>
+      <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.55">Governance baseline · single tenant</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      {% if org_label %}<span class="tag tag-outline">{{ org_label }}</span>{% endif %}
+      {% if stage_label %}<span style="font-size:12px;opacity:.6">{{ stage_label }}</span>{% endif %}
+      {% if signed_in %}
+      <form method="post" action="/logout" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost">Sign out</button>
+      </form>
+      {% endif %}
+    </div>
   </header>
+  {% if mock %}
+  <div role="note" style="background:var(--color-accent-100);border-bottom:1px solid var(--color-accent);padding:8px 40px;font-size:12px;letter-spacing:.06em">
+    <strong>Prototype content</strong> — this screen is a mock. Nothing you enter is saved, and no figure is computed.
+  </div>
   {% endif %}
-  <main>
+  {% block main %}
+  <main style="flex:1;max-width:940px;width:100%;margin:0 auto;padding:34px 40px 96px;box-sizing:border-box">
     {% block content %}{% endblock %}
   </main>
+  {% endblock %}
+</div>
 </body>
 </html>

@@ -53,11 +53,13 @@ CSFLITE_CSF_LOOKUP = os.environ.get("CSFLITE_CSF_LOOKUP", "").strip() or str(BAS
 
 INSTALLED_APPS = [
     "django.contrib.sessions",
+    "django.contrib.staticfiles",
     "csflite.assessments",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # static files only, never evidence (INV-11)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "csflite.assessments.login.PublicModeLoginMiddleware",  # INV-17: public mode needs a signed-in session
     "django.middleware.common.CommonMiddleware",
@@ -117,6 +119,12 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 # The `/login` rate limit counts wrong passwords here. The local-memory cache is shared by the whole app
 # because Gunicorn runs one worker (standards §6, AD-3). It resets on restart.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Static files: the app's own stylesheet, served by WhiteNoise from the app's `static/` folder (design §7).
+# WhiteNoise reads the files through Django's finders, so the image needs no `collectstatic` step and
+# no static folder on disk. Evidence is never a static file (INV-11).
+STATIC_URL = "static/"
+WHITENOISE_USE_FINDERS = True
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

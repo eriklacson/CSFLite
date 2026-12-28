@@ -61,6 +61,14 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
     - Every mocked screen shows a "Prototype content" banner.
     - The mock is a build aid, not a deliverable. It is fully removed in step 8.
 
+## Amendments
+
+**Amendment 1 (architect, 2026-12-25, ADR-0014).** A one-time amendment, made by hand. No process rule covers amending an approved plan yet. The architect overrode the "never change a check" rule for this amendment only. It changes two checks and no task's scope. Every task status carries over unchanged.
+
+- T-5's check expects Django 5.2.20, not 5.2.18. The architect raised Django on 2026-12-23 because 5.2.18 has 11 known vulnerabilities.
+- T-18's check no longer crashes. A loop variable named `row` replaced the `row()` helper, so the G-15 check crashed on any input. The variable is now `tool_row`.
+- ADR-0014 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
@@ -93,6 +101,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-90 ch
 | `docs/specs/adr/ADR-0009-tenant-ready-data-model.md` | T-39 |
 | `docs/specs/adr/ADR-0013-phase4-build-decisions.md` | T-1 |
 | `docs/specs/adr/README.md` | T-1 |
+| `docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md` | T-1 (amendment 1) |
 | `docs/development_roadmap.md` | T-18 |
 | `docs/specs/csflite-spec-brief.md` | T-85 |
 | `docs/GETTING_STARTED.md` | T-86 |
@@ -231,7 +240,7 @@ Container tasks call `tests/container/smoke.py <step>`. It starts the container 
 | T-2 | 1 | Name the baseline commit for "`assess_helpers.py` unchanged" in CO-4 and G-9 | The check diffs `tools/assess_helpers.py` against that commit and finds no change | T-1 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-2` | 3 | done |
 | T-3 | 1 | Failing tests: a test in `tests/test_csf_lookup_data.py` that every `csf_lookup.csv` ID is in `tests/fixtures/cswp29/subcategory_ids.csv` | The test exists and fails | T-2 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-3` | 3 | done |
 | T-4 | 1 | Build `tests/fixtures/cswp29/subcategory_ids.csv` from the official NIST CSWP 29 publication, with the source and retrieval date at the top. An ID not in CSWP 29 stops the task as STUCK. Update the INV-27 mechanism in `standards.md` | The test passes. The fixture names its source | T-3 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-4` | 3 | done |
-| T-5 | 1 | Add Django 5.2.18 and `pytest-django` at exact versions. Add the `pytest-django` version to `architecture.md` §3. Nothing else | `poetry check --lock` passes. Both versions are exact | T-4 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-5` | 3 | done |
+| T-5 | 1 | Add Django 5.2.20 (raised from 5.2.18, amendment 1) and `pytest-django` at exact versions. Add the `pytest-django` version to `architecture.md` §3. Nothing else | `poetry check --lock` passes. Both versions are exact | T-4 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-5` | 3 | done |
 | T-6 | 1 | Failing tests: `tests/web/test_startup.py` loads the Django settings | The test exists and fails | T-5 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-6` | 3 | done |
 | T-7 | 1 | Create `manage.py`, `csflite/` (settings, urls, wsgi), the empty `csflite/assessments/` app and `csflite/settings_test.py`. Add `csflite` to `packages`. Settings read `CSFLITE_SECRET_KEY` and `CSFLITE_DEBUG`. Test settings take the key from the environment or generate a random one (decision 23) | `manage.py check` passes. The T-6 test passes. No settings file holds a key value | T-6 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-7` | 5 | done |
 | T-8 | 1 | Failing tests: `tests/web/test_env_example.py` compares the `CSFLITE_` variables read in `csflite/` with `.env.example` (CO-20) | The test exists and fails | T-7 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-8` | 3 | done |

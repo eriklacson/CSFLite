@@ -47,6 +47,10 @@ if not CSFLITE_PUBLIC and set(ALLOWED_HOSTS) - set(LOOPBACK_HOSTS):
         "Turn on public mode and set CSFLITE_PASSWORD, or use loopback names only."
     )
 
+# The reference data (CO-7, design §8). The operator can point this at another file (G-26). The default
+# is the file the image ships, `/app/data/csf_lookup.csv`. A bad file stops the app at startup (F-9).
+CSFLITE_CSF_LOOKUP = os.environ.get("CSFLITE_CSF_LOOKUP", "").strip() or str(BASE_DIR / "data" / "csf_lookup.csv")
+
 INSTALLED_APPS = [
     "django.contrib.sessions",
     "csflite.assessments",

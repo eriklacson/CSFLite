@@ -1,12 +1,15 @@
 """Test-only settings (plan phase4-web-interface, decision 23).
 
 The key comes from `CSFLITE_SECRET_KEY` when it is set. Otherwise a random key is made each time these
-settings load. No file holds a key value.
+settings load, before the production settings check for it. No file holds a key value.
 """
 
 import os
 import secrets
 
-from csflite.settings import *  # noqa: F403
+if not os.environ.get("CSFLITE_SECRET_KEY", "").strip():
+    os.environ["CSFLITE_SECRET_KEY"] = secrets.token_urlsafe(50)
 
-SECRET_KEY = os.environ.get("CSFLITE_SECRET_KEY") or secrets.token_urlsafe(50)
+from csflite.settings import *  # noqa: E402, F403
+
+SECRET_KEY = os.environ["CSFLITE_SECRET_KEY"]

@@ -29,6 +29,7 @@ DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside
     "docs/specs/adr/ADR-0009-tenant-ready-data-model.md": {"T-39"},
     "docs/specs/adr/ADR-0013-phase4-build-decisions.md": {"T-1"},
     "docs/specs/adr/README.md": {"T-1"},
+    "docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md": {"T-1"},  # amendment 1
     "docs/development_roadmap.md": {"T-18"},
     "docs/specs/csflite-spec-brief.md": {"T-85"},
     "docs/GETTING_STARTED.md": {"T-86"},
@@ -388,7 +389,7 @@ if task == "T-4":
     ok()
 
 if task == "T-5":
-    exact_pin("django", "5.2.18")
+    exact_pin("django", "5.2.20")
     exact_pin("pytest-django")
     lock_ok()
     need(read("docs/specs/architecture.md"), r"pytest-django", "architecture.md §3 does not list pytest-django")
@@ -496,10 +497,10 @@ if task == "T-18":
         vers = {v for l in lines for v in re.findall(r"v?(\d+\.\d+\.\d+)", l)}
         if not vers:
             fail(f"CI does not pin {tool} to an exact version")
-        row = next((l for l in arch.splitlines() if tool in l and l.startswith("|")), "")
-        if not row:
+        tool_row = next((l for l in arch.splitlines() if tool in l and l.startswith("|")), "")
+        if not tool_row:
             fail(f"architecture.md §3 does not list {tool}")
-        missing = sorted(v for v in vers if v not in row)
+        missing = sorted(v for v in vers if v not in tool_row)
         if missing:
             fail(f"architecture.md §3 does not record {tool} version(s) " + ", ".join(missing))
     refuse(arch, r"Poetry is not pinned", "architecture.md §3 CI row still says Poetry is not pinned")

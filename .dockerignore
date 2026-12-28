@@ -1,0 +1,16 @@
+# Keep data, secrets, environments and history out of the build context.
+var/
+.env
+.env.local
+.venv
+.git
+**/__pycache__
+.pytest_cache
+.ruff_cache
+docs/
+harness/
+tests/
+# Test-only settings start the app without a secret key. They stay out of the image (CHK-0011 F-2).
+csflite/settings_test.py
+input/
+output/

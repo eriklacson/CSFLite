@@ -25,11 +25,12 @@ Ships as one container image the operator runs themselves. The local `docker com
 
 ## 2. Rows it covers
 
-Every CO and INV row in `docs/specs/standards.md`, except INV-16 (deferred to Phase 7 by ADR-0011) and CO-2 (no rule yet, G-8). `standards.md` states its scope as the Phase 4 web application.
+Every CO and INV row in `docs/specs/standards.md`, except INV-16 (deferred to Phase 7 by ADR-0011). CO-2 got its rule in ADR-0013. `standards.md` states its scope as the Phase 4 web application.
 
 | Record | Row ID |
 |---|---|
 | `docs/specs/standards.md` | CO-1 |
+| `docs/specs/standards.md` | CO-2 |
 | `docs/specs/standards.md` | CO-3 |
 | `docs/specs/standards.md` | CO-4 |
 | `docs/specs/standards.md` | CO-5 |

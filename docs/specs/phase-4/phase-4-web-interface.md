@@ -299,7 +299,7 @@ GCP and Azure each add a dependency to the image beyond what DigitalOcean and AW
 ## 12. Container
 
 - Multi-stage build on `python:3.12.15-slim`
-- Poetry exports to requirements in the build stage; Poetry is absent from the runtime layer
+- The build stage installs the locked runtime packages with Poetry into a virtual environment. The runtime stage copies it, so Poetry is absent from the runtime layer
 - Runs as a non-root user
 - `data/csf_lookup.csv` is copied into the runtime image at `/app/data/csf_lookup.csv`. The local profile does not bind-mount it, so reweighting a subcategory means rebuilding the image. This keeps `lookup_digest` (§8) tied to a file that shipped with a known image
 - Gunicorn binds `0.0.0.0:$PORT` unconditionally. Network exposure is controlled entirely by the deployment profile (§10, §11), never by the bind address

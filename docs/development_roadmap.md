@@ -190,7 +190,7 @@ These items are not blocking release but should be addressed before v1.0.0:
 |----|------|----------|--------|-----------------|
 | TD-1 | `pytest` in both main and dev dependency groups | `pyproject.toml` | Should only be in dev | Move to dev-only in Phase 4 |
 | TD-2 | Default `governance_checklist` path points at `scans/`, which does not exist | `config/path_config.json` | CLI fails without an explicit `--governance_checklist` | Retired with `path_config.json` in Phase 4 |
-| TD-3 | No scan for secrets in git history | CI workflow, `.pre-commit-config.yaml` | `docs/specs/standards.md` INV-18 is approved but not enforced. A secret removed from source stays readable in old commits. Ruff checks current source only, and Bandit at HIGH skips its password checks | Choose a scanner and add it to pre-commit and CI. It adds a tool outside the current stack, so record it in `docs/specs/architecture.md` §3. See `docs/specs/standards-gaps.md` G-15 |
+| TD-3 | No scan for secrets in git history | CI workflow, `.pre-commit-config.yaml` | `docs/specs/standards.md` INV-18 is approved but not enforced. A secret removed from source stays readable in old commits. Ruff checks current source only, and Bandit at HIGH skips its password checks | Closed 2026-12-24. gitleaks 8.30.1 scans the full git history in CI (`.github/workflows/security.yaml`), recorded in `docs/specs/architecture.md` §3. It is not in `.pre-commit-config.yaml` |
 
 ---
 

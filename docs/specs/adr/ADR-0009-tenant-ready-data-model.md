@@ -55,7 +55,7 @@ Reference data stays in `csf_lookup.csv` and is shared by every tenant (ADR-0004
 
 **Positive:**
 - Moving to multi-tenant adds tables. It does not rewrite the MVP tables. *(Superseded for Phase 4 by amendment 1.)*
-- Postgres row-level security can be switched on later with no schema change.
+- Postgres row-level security can be switched on later with no schema change. *(Superseded for Phase 4 by amendment 1. It now needs the migration that adds `organization_id`.)*
 - A mismatched parent and child is impossible, not just unlikely.
 
 **Negative / trade-offs:**

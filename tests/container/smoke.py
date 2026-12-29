@@ -352,8 +352,10 @@ def step_4():
     run_container(env)
     try:
         aid = create_assessment(Browser(8000), "Example Org")
-        mocked = [f"/assessments/{aid}/section/{n}" for n in range(1, 7)] + [f"/assessments/{aid}/results"]
-        screens = ["/assessments/new", *mocked]
+        # Since step 6, the section screens save answers, so only the Results screen is still a mock.
+        sections = [f"/assessments/{aid}/section/{n}" for n in range(1, 7)]
+        mocked = [f"/assessments/{aid}/results"]
+        screens = ["/assessments/new", *sections, *mocked]
         status, body = get(8000, "/")
         check(status == 200 and 'href="/assessments/new"' in body, "/ links to the Scope screen")
         status, body = get(8000, "/assessments/new")
@@ -369,7 +371,6 @@ def step_4():
                 status == 200 and fn in body and all(i in body for i in ids),
                 f"section {n} shows {fn} and its {len(ids)} questions",
             )
-            check(not re.search(r"(?i)method=.?post", body), f"section {n} has no POST form")
         am01 = next(r for r in rows if r["csf_subcategory_id"] == "ID.AM-01")
         _, body = get(8000, f"/assessments/{aid}/section/2")
         check(html.escape(am01["question"]) in body, "ID.AM-01 shows the lookup's question")
@@ -491,7 +492,97 @@ def step_5():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5}
+def step_6():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    canary = f"canary-{secrets.token_hex(8)}@test"
+    rows = lookup_rows()
+    functions = list(dict.fromkeys(r["csf_function"] for r in rows))
+    first = [r["csf_subcategory_id"] for r in rows if r["csf_function"] == functions[0]]
+    second = [r["csf_subcategory_id"] for r in rows if r["csf_function"] == functions[1]]
+    total = len(rows)
+    env = {"CSFLITE_SECRET_KEY": key}
+
+    def checked(body, sid):
+        for tag in re.findall(r"<input[^>]*>", body):
+            if f'name="{sid}"' in tag and re.search(r"\bchecked\b", tag):
+                return re.search(r'value="([^"]*)"', tag).group(1)
+        return None
+
+    print("step 6: migrations")
+    r = compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    check("Applying assessments.0002_response" in r.stdout, "migrate creates the response table")
+    stop({})
+
+    print("step 6: local mode, saving answers")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        aid = create_assessment(browser, "Example Org")
+        section1 = f"/assessments/{aid}/section/1"
+        status, _, body = browser.send("GET", section1, https=False)
+        check(status == 200 and re.search(r'<form[^>]*method="post"', body), "section 1 is a form that posts")
+        check(f"0 of {total} answered" in body, f"section 1 shows 0 of {total} answered")
+
+        blank = {sid: "Partial" for sid in first[1:]}
+        blank[f"notes-{first[1]}"] = canary
+        status, _, body = browser.send("POST", section1, blank, https=False)
+        check(status == 200 and "Answer this question." in body, "Next with a blank answer is blocked with an error")
+        check(all(checked(body, sid) == "Partial" for sid in first[1:]), "the other answers stay")
+        check(checked(body, first[0]) is None, "the blank answer is not defaulted")
+        check(canary in body, "the typed note stays")
+
+        answers = {sid: ("Yes", "Partial", "No")[i % 3] for i, sid in enumerate(first)}
+        answers[f"notes-{first[0]}"] = canary
+        status, headers, _ = browser.send("POST", section1, answers, https=False)
+        check(
+            status == 302 and header(headers, "Location") == f"/assessments/{aid}/section/2",
+            "a full section saves and opens section 2",
+        )
+        _, body = get(8000, "/")
+        check(f"{len(first)} of {total} answered" in body, f"the list shows {len(first)} of {total} answered")
+        check("In progress" in body, "the list shows the assessment in progress")
+    finally:
+        logs = container_logs(env)
+        stop(env)
+    check(canary not in logs, "the notes never appear in the logs")
+    check(not re.search(r"\bPartial\b", logs), "the response values never appear in the logs")
+
+    print("step 6: restart")
+    run_container(env)
+    try:
+        _, body = get(8000, section1)
+        check(all(checked(body, sid) == answers[sid] for sid in first), "after a restart the answers are still there")
+        check(canary in body, "after a restart the notes are still there")
+        _, body = get(8000, "/")
+        check(f"{len(first)} of {total} answered" in body, "after a restart the list still shows the progress")
+    finally:
+        stop(env)
+
+    print("step 6: public mode")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        section2 = f"/assessments/{aid}/section/2"
+        browser.send("GET", "/login")
+        status, headers, _ = browser.send("POST", section2, {sid: "Yes" for sid in second})
+        check(status in (302, 403), f"public mode: a section POST with no session is refused (status {status})")
+        browser.send("POST", "/login", {"password": password})
+        _, _, body = browser.send("GET", section2)
+        check(all(checked(body, sid) is None for sid in second), "public mode: the refused POST saved nothing")
+        status, headers, _ = browser.send("POST", section2, {sid: "Yes" for sid in second})
+        check(
+            status == 302 and header(headers, "Location") == f"/assessments/{aid}/section/3",
+            "public mode, signed in: section 2 saves",
+        )
+        _, _, body = browser.send("GET", "/")
+        check(f"{len(first) + len(second)} of {total} answered" in body, "public mode: the list shows the progress")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6}
 
 
 def prepare_data_dir(root):

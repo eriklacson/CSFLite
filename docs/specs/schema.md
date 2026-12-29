@@ -3,8 +3,8 @@ doc: schema
 mode: build
 system: CSFLite
 tenant_field: organization_id
-version: 0.1
-date: 2026-10-24
+version: 0.2
+date: 2026-12-29
 source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
 ---
 
@@ -13,7 +13,8 @@ source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009
 > **Mode.** `build` = models to be built. Nothing here is implemented yet.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` · `UNVERIFIED`
 > **Tenant field.** `organization_id`. A tenant is one assessed organization.
-> **Phases.** `MVP` models ship with the single-tenant Phase 4 web app. `MT` models ship with the hosted multi-tenant release. The MVP seeds exactly one Organization row. No MVP table changes shape when the `MT` models arrive.
+> **Phases.** `MVP` models ship with the single-tenant Phase 4 web app. `MT` models ship with the hosted multi-tenant release.
+> **Amended (architect 2026-12-29, G-1).** Phase 4 has no tenancy. The MVP tables carry no `organization_id`, no composite foreign keys and no Organization row. Organization (M-1) moves to the MT release. The MT release adds `organization_id` to M-2 to M-5 with a migration that fills it. Tenant rows below read `n/a` for the MVP.
 > **Binding.** No. The spec brief remains the contract. This extends design §8, which lists four models, and is recorded in ADR-0009.
 
 ---
@@ -22,11 +23,11 @@ source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009
 
 | ID | Model | Phase | Tenant-scoped | Tenant field present | Holds sensitive data | Status | Evidence |
 |---|---|---|---|---|---|---|---|
-| M-1 | Organization | MVP | n/a. It is the tenant | n/a | yes. The name identifies the organization | CONFIRMED | ADR-0009 |
-| M-2 | Assessment | MVP | yes | yes | yes. The label identifies the organization | CONFIRMED | design §8, ADR-0009 |
-| M-3 | Response | MVP | yes | yes | yes. Control gaps and free-text notes | CONFIRMED | design §8, ADR-0009 |
-| M-4 | Evidence | MVP | yes | yes | yes. Organization documents | CONFIRMED | design §8, ADR-0009 |
-| M-5 | Result | MVP | yes | yes | yes. Scored output | CONFIRMED | design §8, ADR-0009 |
+| M-1 | Organization | MT | n/a. It is the tenant | n/a | yes. The name identifies the organization | CONFIRMED | ADR-0009 |
+| M-2 | Assessment | MVP | n/a in the MVP. Yes from MT | no in the MVP. MT adds it | yes. The label identifies the organization | CONFIRMED | design §8, ADR-0009 |
+| M-3 | Response | MVP | n/a in the MVP. Yes from MT | no in the MVP. MT adds it | yes. Control gaps and free-text notes | CONFIRMED | design §8, ADR-0009 |
+| M-4 | Evidence | MVP | n/a in the MVP. Yes from MT | no in the MVP. MT adds it | yes. Organization documents | CONFIRMED | design §8, ADR-0009 |
+| M-5 | Result | MVP | n/a in the MVP. Yes from MT | no in the MVP. MT adds it | yes. Scored output | CONFIRMED | design §8, ADR-0009 |
 | M-6 | User | MT | no. Global identity, reaches a tenant through M-7 | n/a | yes. Email address | CONFIRMED | ADR-0009 |
 | M-7 | Membership | MT | yes | yes | no | CONFIRMED | ADR-0009 |
 | M-8 | ExternalIdentity | MT | no. Reaches a tenant through M-6 and M-7 | n/a | yes. Links a person to a provider account | CONFIRMED | ADR-0009 |
@@ -41,7 +42,7 @@ Reference data (the 25 subcategories, weights, recommendations) is not a model. 
 
 All primary keys are UUIDs. All timestamps are timezone-aware UTC.
 
-### M-1 — Organization
+### M-1 — Organization (MT)
 
 **Purpose.** The tenant. One assessed organization.
 
@@ -62,7 +63,7 @@ All primary keys are UUIDs. All timestamps are timezone-aware UTC.
 
 **Tenant scoping.** It is the tenant.
 
-**Access pattern.** MVP: seeded once at startup, never edited through a route. MT: created by the platform operator, not by tenants.
+**Access pattern.** MT only: created by the platform operator, not by tenants. The MVP has no Organization (G-1).
 
 ### M-2 — Assessment
 
@@ -71,23 +72,19 @@ All primary keys are UUIDs. All timestamps are timezone-aware UTC.
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| organization_id | UUID | FK to Organization, required | no | Tenant key |
 | label | text | required | yes | |
 | status | text | `draft`, `in_progress` or `completed` | no | |
 | created_at | timestamp | required | no | |
 | completed_at | timestamp | nullable | no | Empty until completed |
 
-Unique on (organization_id, id). Child tables use this pair as their foreign key target.
-
 **Relations**
 
 | Relation | Target model | Cardinality | Cascade behavior | Evidence |
 |---|---|---|---|---|
-| belongs to | Organization | many to 1 | RESTRICT | ADR-0009 |
 | has | Response | 1 to 25 | CASCADE | design §8 |
 | has | Result | 1 to many | CASCADE | ADR-0009 |
 
-**Tenant scoping.** `organization_id`.
+**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`.
 
 ### M-3 — Response
 
@@ -96,14 +93,13 @@ Unique on (organization_id, id). Child tables use this pair as their foreign key
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| organization_id | UUID | required | no | Tenant key |
-| assessment_id | UUID | required | no | |
+| assessment_id | UUID | FK to Assessment, required | no | |
 | csf_subcategory_id | text | required | no | Such as `GV.OC-01`. Validated against `csf_lookup.csv` by the app, not a foreign key |
 | response | text | `Yes`, `Partial` or `No`. Nullable | yes | Empty until answered. Scoring and Result generation require all 25 answered |
 | notes | text | | yes | Not read by scoring or exports (design §8) |
 | updated_at | timestamp | required | no | |
 
-Unique on (assessment_id, csf_subcategory_id). Composite foreign key (organization_id, assessment_id) to Assessment (organization_id, id).
+Unique on (assessment_id, csf_subcategory_id).
 
 **Relations**
 
@@ -112,7 +108,7 @@ Unique on (assessment_id, csf_subcategory_id). Composite foreign key (organizati
 | belongs to | Assessment | many to 1 | CASCADE | design §8 |
 | has | Evidence | 1 to many | CASCADE | design §8 |
 
-**Tenant scoping.** `organization_id`, kept equal to the parent's by the composite foreign key.
+**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`.
 
 ### M-4 — Evidence
 
@@ -121,14 +117,11 @@ Unique on (assessment_id, csf_subcategory_id). Composite foreign key (organizati
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| organization_id | UUID | required | no | Tenant key |
-| response_id | UUID | required | no | |
-| file_key | text | required, unique | no | Storage path `org/<organization_id>/<random>`. No original name in the path |
+| response_id | UUID | FK to Response, required | no | |
+| file_key | text | required, unique | no | Random name. No original name in the path (INV-12). The rest of the path is open: G-2 |
 | original_filename | text | required | yes | Database only |
 | size_bytes | integer | at most 26,214,400 | no | 25 MB cap (design §8) |
 | uploaded_at | timestamp | required | no | |
-
-Composite foreign key (organization_id, response_id) to Response (organization_id, id), so Response also carries a unique pair on (organization_id, id).
 
 **Relations**
 
@@ -136,7 +129,7 @@ Composite foreign key (organization_id, response_id) to Response (organization_i
 |---|---|---|---|---|
 | belongs to | Response | many to 1 | CASCADE for the row. The stored file is deleted by the application | design §8 |
 
-**Tenant scoping.** `organization_id`, and the first segment of `file_key`.
+**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`. Whether the path starts with it is G-2.
 
 ### M-5 — Result
 
@@ -145,16 +138,15 @@ Composite foreign key (organization_id, response_id) to Response (organization_i
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| organization_id | UUID | required | no | Tenant key |
-| assessment_id | UUID | required | no | |
+| assessment_id | UUID | FK to Assessment, required | no | |
 | assessment_json | JSON | required | yes | |
 | heatmap_json | JSON | required | yes | |
 | lookup_digest | text | required | no | SHA-256 of `csf_lookup.csv` as loaded at boot |
 | generated_at | timestamp | required | no | |
 
-Rows are never updated. An assessment can have many; the latest by `generated_at` is the current one. Composite foreign key (organization_id, assessment_id) to Assessment.
+Rows are never updated. An assessment can have many; the latest by `generated_at` is the current one.
 
-**Tenant scoping.** `organization_id`.
+**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`.
 
 ### M-6 — User (MT)
 
@@ -240,12 +232,12 @@ Rows are never updated or deleted by the application.
 | Concern | Model / field | Status | Evidence |
 |---|---|---|---|
 | User identity | M-6 User, MT. MVP has none | CONFIRMED | ADR-0009, ADR-0007 for the MVP |
-| Tenant / organization entity | M-1 Organization. One seeded row in the MVP | CONFIRMED | ADR-0009 |
+| Tenant / organization entity | M-1 Organization, MT. MVP has none | CONFIRMED | ADR-0009, amended 2026-12-29 (G-1) |
 | User-to-tenant membership | M-7 Membership. One organization per user, enforced by a unique rule on `user_id`. Not many-to-many | CONFIRMED | ADR-0009 |
 | Role or permission storage | `Membership.role`: owner, assessor, viewer | CONFIRMED | ADR-0009 |
 | Session storage | Django sessions. The active organization is derived from the user's Membership, not chosen | PARTIAL. Backend (database or signed cookie) is UNSPECIFIED | ADR-0009 |
 
-The seam: one function, `current_organization(request)`. The MVP returns the seeded row. MT returns the signed-in user's Membership organization. Every query, file download and export goes through it.
+The seam: one function, `current_organization(request)`, added in the MT release. It returns the signed-in user's Membership organization. Every query, file download and export then goes through it. The MVP has no such function (G-1).
 
 ---
 
@@ -256,9 +248,9 @@ Intended discipline (build mode).
 | Item | Intent | Status | Evidence |
 |---|---|---|---|
 | Migration history | Django migrations, run as an explicit release step, never on app boot | CONFIRMED | design §12 |
-| MVP migration | Creates M-1 to M-5 and seeds one Organization | CONFIRMED | ADR-0009 |
-| MT migration | Adds M-6 to M-10 only. It does not alter M-1 to M-5 | CONFIRMED | ADR-0009 |
-| Composite foreign keys | Django's ORM cannot declare them. Added by `RunSQL` in the migration, with a reverse. The model code also checks the pair | PARTIAL. Needs a test on both SQLite and PostgreSQL | OI-S1 |
+| MVP migration | Creates M-2 to M-5. No Organization and no tenant columns | CONFIRMED | ADR-0009, amended 2026-12-29 (G-1) |
+| MT migration | Adds M-1 and M-6 to M-10. Adds `organization_id` to M-2 to M-5 and fills it | CONFIRMED | ADR-0009, amended 2026-12-29 (G-1) |
+| Composite foreign keys | MT only. Django's ORM cannot declare them. Added by `RunSQL` in the migration, with a reverse. The model code also checks the pair | PARTIAL. Needs a test on both SQLite and PostgreSQL | OI-S1 |
 | SQLite foreign keys | Foreign key enforcement is on (Django's default) | UNVERIFIED | Confirm with a test |
 | Row-level security | PostgreSQL only, added in the MT release by policy on `organization_id`. No schema change needed | ABSENT | ADR-0009 |
 | Manual schema changes | Not allowed. Every change is a migration | CONFIRMED | design §12 |
@@ -270,8 +262,8 @@ Intended discipline (build mode).
 | Measure | Count |
 |---|---|
 | Total models | 10 |
-| Built in the MVP | 5 |
-| Tenant-scoped: yes | 7 (M-2, M-3, M-4, M-5, M-7, M-9, M-10) |
+| Built in the MVP | 4 (M-2 to M-5) |
+| Tenant-scoped: yes | 7 (M-2, M-3, M-4, M-5, M-7, M-9, M-10), from MT. None in the MVP (G-1) |
 | Of those, `NO-TENANT-FIELD` | 0 |
 | Reach a tenant only through another model | 2 (M-6, M-8) |
 | Holding sensitive data | 8 (M-1, M-2, M-3, M-4, M-5, M-6, M-8, M-9) |
@@ -282,7 +274,7 @@ Intended discipline (build mode).
 
 | ID | Item | Why unresolved | Blocks |
 |---|---|---|---|
-| OI-S1 | Composite foreign keys need raw SQL in migrations | Django has no ORM support. Needs a test on SQLite and PostgreSQL | MVP build |
+| OI-S1 | Composite foreign keys need raw SQL in migrations | Django has no ORM support. Needs a test on SQLite and PostgreSQL | MT release |
 | OI-S2 | Evidence download must check the file's organization, not only that the user is signed in | Route design not written. TB-5 in architecture.md covers the browser boundary only | MT release |
 | OI-S3 | Weights and recommendations are shared by all tenants | Per-tenant reference data would need a different design | none |
 | OI-S4 | Organization offboarding: export and deletion of a tenant's data and files | RESTRICT blocks deletion today. No procedure written | MT release |

@@ -14,3 +14,4 @@ tests/
 csflite/settings_test.py
 input/
 output/
+staticfiles/

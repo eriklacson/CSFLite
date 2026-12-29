@@ -13,3 +13,6 @@ if not os.environ.get("CSFLITE_SECRET_KEY", "").strip():
 from csflite.settings import *  # noqa: E402, F403
 
 SECRET_KEY = os.environ["CSFLITE_SECRET_KEY"]
+
+# Tests run without `collectstatic`, so WhiteNoise reads static files through Django's finders.
+WHITENOISE_USE_FINDERS = True

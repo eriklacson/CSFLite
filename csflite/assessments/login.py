@@ -8,7 +8,8 @@ from django.http import HttpResponseRedirect
 
 SIGNED_IN = "csflite_signed_in"
 
-# The only routes a request without a session may reach (INV-17, G-10).
+# The only routes a request without a session may reach (INV-17, G-10). `/static/` is exempt too
+# (CHK-0013 F-1), but WhiteNoise answers it before this middleware runs, so it is not listed here.
 EXEMPT_PATHS = {"/login", "/healthz"}
 
 

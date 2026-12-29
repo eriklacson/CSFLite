@@ -41,6 +41,11 @@ COPY csflite/ csflite/
 COPY tools/ tools/
 COPY data/ data/
 
+# Gather the static files into /app/staticfiles for WhiteNoise (design §12). Startup needs a secret key,
+# so this one command gets a random one that is used once and never stored (INV-18).
+RUN CSFLITE_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+    python manage.py collectstatic --noinput
+
 USER csflite
 
 EXPOSE 8000

@@ -1,0 +1,51 @@
+{% extends "assessments/base.html" %}
+{% block title %}New assessment · CSFLite{% endblock %}
+{% block main %}
+<main style="flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;max-width:1180px;width:100%;margin:0 auto;padding:64px 40px 72px;box-sizing:border-box">
+  <section style="display:flex;flex-direction:column;gap:28px">
+    <div>
+      <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">Step 01 — Scope</div>
+      <h1 style="font-size:52px;line-height:1.02;margin:0 0 14px;letter-spacing:.01em">Run a coverage assessment in the browser</h1>
+      <p style="margin:0;font-size:16px;line-height:1.55;max-width:46ch;opacity:.75;text-wrap:pretty">Twenty-five curated NIST CSF 2.0 subcategories, answered one Function at a time. No CSV editing, no CLI. Existence of controls — not maturity.</p>
+    </div>
+
+    <div class="field" style="max-width:420px">
+      <label for="org">Organization</label>
+      <input id="org" class="input" type="text" value="{{ organization }}" placeholder="{{ organization }}">
+    </div>
+
+    <div>
+      <div style="font-size:12px;opacity:.7;margin-bottom:12px">What is this assessment for? The core 25 always runs.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+        <div class="blueprint" style="display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 16px;background:var(--color-accent-100);border-color:var(--color-accent);opacity:.85">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span style="font-family:var(--font-heading);font-size:19px;line-height:1.1">Baseline</span>
+          <span style="font-size:12px;line-height:1.4;opacity:.75">Coverage existence across the curated CSF 2.0 subcategories.</span>
+          <span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-top:2px;opacity:.6">{{ question_count }} questions</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:18px;margin-top:4px">
+      <a class="btn btn-primary blueprint" href="/assessments/{{ assessment_id }}/section/1" style="padding:11px 26px;font-size:15px">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        Begin assessment
+      </a>
+      <span style="font-size:12px;opacity:.6">{{ question_count }} questions · {{ sections|length }} screens</span>
+    </div>
+  </section>
+
+  <aside class="blueprint" style="align-self:start;padding:26px 24px;display:flex;flex-direction:column;gap:0">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent);margin-bottom:18px">Assessment path</div>
+    {% for s in sections %}
+    <div style="display:grid;grid-template-columns:34px 1fr auto;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid var(--color-divider)">
+      <span style="font-family:var(--font-heading);font-size:13px;opacity:.5">{{ s.number|stringformat:"02d" }}</span>
+      <span style="font-size:14px">{{ s.function }}</span>
+      <span style="font-size:11px;opacity:.5">{{ s.rows|length }} q</span>
+    </div>
+    {% endfor %}
+    <div style="border-top:1px solid var(--color-divider);margin-top:6px;padding-top:14px;font-size:12px;opacity:.6;line-height:1.5">Weights and severity thresholds match the reference scoring pipeline: Yes 1.0 · Partial 0.5 · No 0.</div>
+  </aside>
+</main>
+{% endblock %}

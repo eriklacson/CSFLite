@@ -12,15 +12,20 @@ a developer's own data. A small override file swaps the mount. Everything else i
 This is a demo script that each step extends. It is not a locked test (CHK-0010 F-7).
 """
 
+import csv
+import html
 import http.client
 import json
 import os
+import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.parse
+import uuid
 from http.cookies import SimpleCookie
 from pathlib import Path
 
@@ -212,6 +217,7 @@ def refuses_to_start(env, name, what):
         if value.startswith("canary-"):
             check(value not in output, f"{what}: the error does not show the password")
     stop({})
+    return output
 
 
 def step_3():
@@ -304,7 +310,101 @@ def step_3():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3}
+def lookup_rows():
+    with open(PROJECT_ROOT / "data" / "csf_lookup.csv", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def step_4():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    rows = lookup_rows()
+    functions = list(dict.fromkeys(r["csf_function"] for r in rows))
+    aid = uuid.uuid4()
+    screens = ["/assessments/new"] + [f"/assessments/{aid}/section/{n}" for n in range(1, 7)]
+    screens.append(f"/assessments/{aid}/results")
+
+    print("step 4: a bad lookup file stops the app")
+    shutil.copyfile(PROJECT_ROOT / "data" / "csf_lookup.csv", DATA_DIR / "other.csv")
+    lines = (DATA_DIR / "other.csv").read_text(encoding="utf-8").splitlines(keepends=True)
+    (DATA_DIR / "broken.csv").write_text("".join(lines[:-1]), encoding="utf-8")
+    for path, what in (
+        ("/data/missing.csv", "a missing lookup file"),
+        ("/data/broken.csv", "a lookup file with 24 rows"),
+    ):
+        output = refuses_to_start({"CSFLITE_SECRET_KEY": key, "CSFLITE_CSF_LOOKUP": path}, "CSFLITE_CSF_LOOKUP", what)
+        check(path in output, f"{what}: the error names {path}")
+
+    print("step 4: the operator points the setting at another file")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_CSF_LOOKUP": "/data/other.csv"}
+    run_container(env)
+    try:
+        status, body = get(8000, "/assessments/new")
+        check(
+            status == 200 and "25 questions · 6 screens" in body, "with CSFLITE_CSF_LOOKUP=/data/other.csv the app runs"
+        )
+    finally:
+        stop(env)
+
+    print("step 4: local mode, the mock screens")
+    env = {"CSFLITE_SECRET_KEY": key}
+    run_container(env)
+    try:
+        status, body = get(8000, "/")
+        check(status == 200 and 'href="/assessments/new"' in body, "/ links to the Scope screen")
+        status, body = get(8000, "/assessments/new")
+        check(status == 200 and "Step 01 — Scope" in body, "/assessments/new shows Step 01 — Scope")
+        check("25 questions · 6 screens" in body, "the Scope screen shows 25 questions · 6 screens")
+        status, headers, css = request(8000, "GET", "/static/assessments/styles.css")
+        check(status == 200 and "text/css" in (header(headers, "Content-Type") or ""), "the stylesheet is served")
+        check("fonts.googleapis" not in css, "the stylesheet loads no Google Fonts")
+        for n, fn in enumerate(functions, 1):
+            status, body = get(8000, f"/assessments/{aid}/section/{n}")
+            ids = [r["csf_subcategory_id"] for r in rows if r["csf_function"] == fn]
+            check(
+                status == 200 and fn in body and all(i in body for i in ids),
+                f"section {n} shows {fn} and its {len(ids)} questions",
+            )
+            check(not re.search(r"(?i)method=.?post", body), f"section {n} has no POST form")
+        am01 = next(r for r in rows if r["csf_subcategory_id"] == "ID.AM-01")
+        _, body = get(8000, f"/assessments/{aid}/section/2")
+        check(html.escape(am01["question"]) in body, "ID.AM-01 shows the lookup's question")
+        status, _ = get(8000, f"/assessments/{aid}/section/7")
+        check(status == 404, "section 7 is a 404")
+        status, body = get(8000, f"/assessments/{aid}/results")
+        check(status == 200 and "—" in body and "Gap heatmap" in body, "the Results screen shows placeholders")
+        check(body.count("disabled") >= 2, "both export buttons are disabled")
+        for path in screens:
+            _, body = get(8000, path)
+            check("Prototype content" in body, f"{path} shows the Prototype content banner")
+            check(not re.search(r"(?i)support\.js|_ds_bundle\.js|react", body), f"{path} loads no prototype script")
+    finally:
+        stop(env)
+
+    print("step 4: public mode")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    # Sign-in stores a session, so the database needs its tables first (INV-25: never on start).
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        for path in screens:
+            status, headers, _ = browser.send("GET", path)
+            check(status == 302 and header(headers, "Location") == "/login", f"public mode: {path} needs the login")
+        status, _, _ = browser.send("GET", "/static/assessments/styles.css")
+        check(status == 200, "public mode: the stylesheet loads without a login (INV-17)")
+        browser.send("GET", "/login")
+        status, _, body = browser.send("POST", "/login", {"password": password})
+        check(status == 302, f"public mode: sign in (status {status})")
+        for path in screens:
+            status, _, body = browser.send("GET", path)
+            check(status == 200 and "Prototype content" in body, f"public mode, signed in: {path} opens")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4}
 
 
 def prepare_data_dir(root):

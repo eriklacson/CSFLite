@@ -47,13 +47,19 @@ if not CSFLITE_PUBLIC and set(ALLOWED_HOSTS) - set(LOOPBACK_HOSTS):
         "Turn on public mode and set CSFLITE_PASSWORD, or use loopback names only."
     )
 
+# The reference data (CO-7, design §8). The operator can point this at another file (G-26). The default
+# is the file the image ships, `/app/data/csf_lookup.csv`. A bad file stops the app at startup (F-9).
+CSFLITE_CSF_LOOKUP = os.environ.get("CSFLITE_CSF_LOOKUP", "").strip() or str(BASE_DIR / "data" / "csf_lookup.csv")
+
 INSTALLED_APPS = [
     "django.contrib.sessions",
+    "django.contrib.staticfiles",
     "csflite.assessments",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # static files only, never evidence (INV-11)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "csflite.assessments.login.PublicModeLoginMiddleware",  # INV-17: public mode needs a signed-in session
     "django.middleware.common.CommonMiddleware",
@@ -113,6 +119,12 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 # The `/login` rate limit counts wrong passwords here. The local-memory cache is shared by the whole app
 # because Gunicorn runs one worker (standards §6, AD-3). It resets on restart.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Static files: the app's own stylesheet, served by WhiteNoise (design §7). The image build runs
+# `collectstatic` into STATIC_ROOT (design §12). `/static/` needs no login, so the login page can load its
+# stylesheet (INV-17). Evidence is never a static file (INV-11).
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

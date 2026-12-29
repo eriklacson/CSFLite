@@ -1,0 +1,75 @@
+{% extends "assessments/base.html" %}
+{% block title %}Results · CSFLite{% endblock %}
+{% block main %}
+<main style="flex:1;max-width:1180px;width:100%;margin:0 auto;padding:44px 40px 90px;box-sizing:border-box">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:30px">
+    <div>
+      <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent);margin-bottom:8px">Coverage result</div>
+      <h2 style="font-size:44px;line-height:1;margin:0">{{ org_label }}</h2>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="btn btn-secondary"{% if exports_disabled %} disabled{% endif %}>Export governance_assessment.csv</button>
+      <button type="button" class="btn btn-secondary"{% if exports_disabled %} disabled{% endif %}>Export governance_heatmap.csv</button>
+      <a class="btn btn-ghost" href="/assessments/new">Start over</a>
+    </div>
+  </div>
+
+  <div class="seg" style="margin-bottom:32px">
+    <label class="seg-opt" style="font-family:var(--font-heading);font-size:14px;padding:8px 18px">
+      <input type="radio" name="resultsTab" checked>
+      Core 25
+    </label>
+  </div>
+
+  <div style="display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div class="blueprint" style="padding:28px 24px;display:flex;flex-direction:column;gap:4px">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.55">Weighted coverage</span>
+        <span style="font-family:var(--font-heading);font-size:76px;line-height:.95;color:var(--color-accent-800)">{{ placeholder }}</span>
+        <span style="font-size:12px;opacity:.6">{{ placeholder }} of {{ placeholder }} weighted points · {{ question_count }} items</span>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        {% for label, swatch in severities %}
+        <div style="display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--color-divider)">
+          <span style="display:block;width:14px;height:14px;{{ swatch }}"></span>
+          <span style="font-size:13px">{{ label }}</span>
+          <span style="font-family:var(--font-heading);font-size:20px">{{ placeholder }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:34px">
+      <div>
+        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.55;margin-bottom:16px">Coverage by group</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          {% for s in sections %}
+          <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 54px;align-items:center;gap:16px">
+            <span style="font-family:var(--font-heading);font-size:15px;letter-spacing:.02em">{{ s.function }}</span>
+            <span style="height:14px;background:var(--color-accent-100);display:block"></span>
+            <span style="font-size:13px;text-align:right;opacity:.7">{{ placeholder }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px">
+          <span style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.55">Gap heatmap</span>
+          <span style="font-size:11px;opacity:.5">darker = larger weighted gap</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px">
+          {% for r in rows %}
+          <div style="display:flex;flex-direction:column;gap:5px;padding:12px 13px;border:1px solid var(--color-divider)">
+            <span style="font-family:var(--font-heading);font-size:14px;letter-spacing:.03em">{{ r.csf_subcategory_id }}</span>
+            <span style="font-size:11px;line-height:1.35;opacity:.85">{{ r.csf_subcategory_name }}</span>
+            <span style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.75">{{ placeholder }} · gap {{ placeholder }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

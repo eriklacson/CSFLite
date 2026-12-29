@@ -1,4 +1,4 @@
-"""Views for CSFLite: the placeholder page, `/healthz` and the public-mode login (plan phase4-web-interface)."""
+"""Views for CSFLite: the placeholder page, `/healthz`, the public-mode login and the Step 4 mock screens."""
 
 import logging
 import time
@@ -13,7 +13,9 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_safe
 
+from csflite.assessments import mock
 from csflite.assessments.login import SIGNED_IN
+from csflite.assessments.lookup import get_lookup
 
 logger = logging.getLogger("csflite.login")
 
@@ -81,3 +83,70 @@ def logout(request):
         return HttpResponseNotAllowed(["POST"])
     request.session.flush()
     return HttpResponseRedirect("/login")
+
+
+# --- Step 4 mock screens (plan "The mock pieces"). Questions come from csf_lookup.csv (CO-7) ---------
+
+OPTIONS = ("Yes", "Partial", "No")
+SEVERITIES = (
+    ("High — control absent", "background:var(--color-accent-800)"),
+    ("Medium — partial coverage", "background:var(--color-accent-200)"),
+    ("Low — covered", "border:1px solid var(--color-divider)"),
+)
+
+
+def _sections():
+    """One section per CSF Function, in the lookup file's order."""
+    sections = []
+    for row in get_lookup().rows:
+        if not sections or sections[-1]["function"] != row["csf_function"]:
+            sections.append({"number": len(sections) + 1, "function": row["csf_function"], "rows": []})
+        sections[-1]["rows"].append(row)
+    return sections
+
+
+def _mock_context(stage_label, **extra):
+    # While MOCK_SCOPE exists, the <id> in the URL is not looked up (plan "The mock pieces").
+    return {
+        "mock": True,
+        "org_label": mock.MOCK_SCOPE["organization"],
+        "assessment_id": mock.MOCK_SCOPE["assessment_id"],
+        "stage_label": stage_label,
+        "sections": _sections(),
+        "question_count": len(get_lookup().rows),
+        **extra,
+    }
+
+
+@require_safe
+def assessment_new(request):
+    return render(
+        request,
+        "assessments/scope.html",
+        _mock_context("New assessment", organization=mock.MOCK_SCOPE["organization"]),
+    )
+
+
+@require_safe
+def section(request, assessment_id, n):
+    sections = _sections()
+    if not 1 <= n <= len(sections):
+        raise Http404
+    context = _mock_context(
+        f"Screen {n} of {len(sections)}", section=sections[n - 1], options=OPTIONS, inert=mock.MOCK_FORMS
+    )
+    context["assessment_id"] = assessment_id
+    return render(request, "assessments/section.html", context)
+
+
+@require_safe
+def results(request, assessment_id):
+    context = _mock_context(
+        "Complete",
+        placeholder=mock.MOCK_RESULTS,
+        exports_disabled=mock.MOCK_EXPORTS,
+        severities=SEVERITIES,
+        rows=get_lookup().rows,
+    )
+    context["assessment_id"] = assessment_id
+    return render(request, "assessments/results.html", context)

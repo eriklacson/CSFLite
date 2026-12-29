@@ -22,26 +22,26 @@ another.
 ## Decision
 
 **Tenant key on every table.** Every table below Organization carries `organization_id`. The MVP
-seeds exactly one Organization row.
+seeds exactly one Organization row. *(Superseded for Phase 4 by amendment 1.)*
 
 **The database enforces the key.** Child rows point to their parent by the pair
 (`organization_id`, parent id). A Response cannot belong to a different organization than its
-Assessment.
+Assessment. *(Multi-tenant release only, amendment 1.)*
 
 **UUID primary keys.** Ids stay unique if data is moved or merged.
 
 **One seam for the current organization.** All queries, file downloads and exports go through
 `current_organization(request)`. The MVP returns the seeded row. The multi-tenant release returns
-the signed-in user's organization.
+the signed-in user's organization. *(Superseded for Phase 4 by amendment 1.)*
 
 **Evidence paths start with the organization id.** Storage permissions can then be scoped per
-tenant.
+tenant. *(Open: G-2.)*
 
 **Results are snapshots, and can be many.** Each assessment can hold several, and the latest is
 current. `Response.response` is empty until answered. Scoring needs all 25 answered.
 
 **Identity arrives with the multi-tenant release, not before.** The release adds User, Membership,
-ExternalIdentity, Invitation and AuditLog. It does not alter the five MVP tables.
+ExternalIdentity, Invitation and AuditLog. It does not alter the five MVP tables. *(Superseded for Phase 4 by amendment 1.)*
 
 - Single sign-on only, through Google and Microsoft work accounts. No passwords are stored.
 - A user belongs to one organization. A unique rule on `Membership.user_id` enforces it.
@@ -54,14 +54,14 @@ Reference data stays in `csf_lookup.csv` and is shared by every tenant (ADR-0004
 ## Consequences
 
 **Positive:**
-- Moving to multi-tenant adds tables. It does not rewrite the MVP tables.
-- Postgres row-level security can be switched on later with no schema change.
+- Moving to multi-tenant adds tables. It does not rewrite the MVP tables. *(Superseded for Phase 4 by amendment 1.)*
+- Postgres row-level security can be switched on later with no schema change. *(Superseded for Phase 4 by amendment 1. It now needs the migration that adds `organization_id`.)*
 - A mismatched parent and child is impossible, not just unlikely.
 
 **Negative / trade-offs:**
 - Django's ORM cannot declare composite foreign keys. They are added with raw SQL in migrations and
   need a test on both SQLite and PostgreSQL.
-- Every MVP table carries a column the MVP does not use.
+- Every MVP table carries a column the MVP does not use. *(Superseded for Phase 4 by amendment 1.)*
 - Weights and recommendations cannot differ by tenant.
 - Single sign-on only means staff with no Google or Microsoft work account cannot join.
 
@@ -88,7 +88,7 @@ configuration mistake would give a stranger access to a tenant.
 
 **Passwords alongside single sign-on.** Rejected. It adds reset and guessing risks for little gain.
 
-**Add the tenant key when multi-tenant starts.** Rejected. It is the migration this ADR avoids.
+**Add the tenant key when multi-tenant starts.** Rejected. It is the migration this ADR avoids. *(Superseded for Phase 4 by amendment 1.)*
 
 ## Amendment 1 (architect 2026-12-29, G-1)
 

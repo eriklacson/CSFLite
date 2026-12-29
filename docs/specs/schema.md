@@ -2,7 +2,7 @@
 doc: schema
 mode: build
 system: CSFLite
-tenant_field: organization_id
+tenant_field: organization_id (MT release only, G-1)
 version: 0.2
 date: 2026-12-29
 source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
@@ -10,9 +10,9 @@ source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009
 
 # Data model — CSFLite
 
-> **Mode.** `build` = models to be built. Nothing here is implemented yet.
+> **Mode.** `build` = models to be built. M-2 Assessment is built (Phase 4 step 5). The rest is not built yet.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` · `UNVERIFIED`
-> **Tenant field.** `organization_id`. A tenant is one assessed organization.
+> **Tenant field.** `organization_id`, from the MT release. A tenant is one assessed organization. Phase 4 has none (G-1).
 > **Phases.** `MVP` models ship with the single-tenant Phase 4 web app. `MT` models ship with the hosted multi-tenant release.
 > **Amended (architect 2026-12-29, G-1).** Phase 4 has no tenancy. The MVP tables carry no `organization_id`, no composite foreign keys and no Organization row. Organization (M-1) moves to the MT release. The MT release adds `organization_id` to M-2 to M-5 with a migration that fills it. Tenant rows below read `n/a` for the MVP.
 > **Binding.** No. The spec brief remains the contract. This extends design §8, which lists four models, and is recorded in ADR-0009.
@@ -72,7 +72,7 @@ All primary keys are UUIDs. All timestamps are timezone-aware UTC.
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| label | text | required | yes | |
+| label | text | required. 1 to 200 characters after trimming, checked by every route that creates an assessment: the Scope form now, the import in step 10 (INV-35) | yes | The organization name |
 | status | text | `draft`, `in_progress` or `completed` | no | |
 | created_at | timestamp | required | no | |
 | completed_at | timestamp | nullable | no | Empty until completed |
@@ -252,7 +252,7 @@ Intended discipline (build mode).
 | MT migration | Adds M-1 and M-6 to M-10. Adds `organization_id` to M-2 to M-5 and fills it | CONFIRMED | ADR-0009, amended 2026-12-29 (G-1) |
 | Composite foreign keys | MT only. Django's ORM cannot declare them. Added by `RunSQL` in the migration, with a reverse. The model code also checks the pair | PARTIAL. Needs a test on both SQLite and PostgreSQL | OI-S1 |
 | SQLite foreign keys | Foreign key enforcement is on (Django's default) | UNVERIFIED | Confirm with a test |
-| Row-level security | PostgreSQL only, added in the MT release by policy on `organization_id`. No schema change needed | ABSENT | ADR-0009 |
+| Row-level security | PostgreSQL only, added in the MT release by policy on `organization_id`. It needs the MT migration that adds `organization_id` (G-1) | ABSENT | ADR-0009 |
 | Manual schema changes | Not allowed. Every change is a migration | CONFIRMED | design §12 |
 
 ---

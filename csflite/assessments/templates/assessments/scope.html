@@ -12,7 +12,7 @@
 
     <div class="field" style="max-width:420px">
       <label for="org">Organization</label>
-      <input id="org" class="input" type="text" name="organization" placeholder="Organization name" autocomplete="organization"{% if error %} aria-invalid="true" aria-describedby="org-error"{% endif %}>
+      <input id="org" class="input" type="text" name="organization" maxlength="200" placeholder="Organization name" autocomplete="organization"{% if error %} aria-invalid="true" aria-describedby="org-error"{% endif %}>
       {% if error %}<div id="org-error" role="alert" style="font-size:13px;color:var(--color-accent-800);margin-top:6px">{{ error }}</div>{% endif %}
     </div>
 

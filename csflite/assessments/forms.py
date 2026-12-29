@@ -2,6 +2,8 @@
 
 from django import forms
 
+from csflite.assessments.models import NOTES_MAX  # INV-36
+
 NAME_MAX = 200  # INV-35
 
 
@@ -37,7 +39,12 @@ class SectionForm(forms.Form):
                 choices=[(a, a) for a in ANSWERS],
                 error_messages={"required": "Answer this question.", "invalid_choice": "Choose Yes, Partial or No."},
             )
-            self.fields[f"notes-{sid}"] = forms.CharField(required=False, strip=False)
+            self.fields[f"notes-{sid}"] = forms.CharField(
+                required=False,
+                strip=False,
+                max_length=NOTES_MAX,
+                error_messages={"max_length": f"Use {NOTES_MAX:,} characters or fewer."},
+            )
 
     def answers(self):
         """{subcategory ID: (response, notes)} from a valid form."""

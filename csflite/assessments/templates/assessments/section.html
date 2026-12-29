@@ -20,7 +20,7 @@
 <form method="post" action="/assessments/{{ assessment_id }}/section/{{ section.number }}">
 {% csrf_token %}
 {% if blocked %}
-<p role="alert" style="margin:0 0 22px;font-size:14px;color:var(--color-accent-800)"><strong>Answer every question on this screen before you go on.</strong> Your other answers are kept below.</p>
+<p role="alert" style="margin:0 0 22px;font-size:14px;color:var(--color-accent-800)"><strong>Fix the marked questions before you go on.</strong> Your other answers are kept below.</p>
 {% endif %}
 <div style="display:flex;flex-direction:column;gap:26px">
   {% for item in questions %}{% with q=item.row %}
@@ -36,6 +36,7 @@
       <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-top:4px">Notes
         <textarea name="{{ item.notes_name }}" rows="2" style="font:inherit;font-size:13px;letter-spacing:normal;text-transform:none;padding:8px;border:1px solid var(--color-divider);background:transparent;color:inherit">{{ item.notes }}</textarea>
       </label>
+      {% if item.notes_error %}<span role="alert" style="font-size:12px;color:var(--color-accent-800)">{{ item.notes_error }}</span>{% endif %}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
       <div class="seg">

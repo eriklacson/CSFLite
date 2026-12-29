@@ -175,6 +175,7 @@ def section(request, assessment_id, n):
             "notes": form[f"notes-{row['csf_subcategory_id']}"].value() or "",
             "notes_name": f"notes-{row['csf_subcategory_id']}",
             "error": (form.errors.get(row["csf_subcategory_id"]) or [""])[0],
+            "notes_error": (form.errors.get(f"notes-{row['csf_subcategory_id']}") or [""])[0],
         }
         for row in rows
     ]
@@ -195,19 +196,22 @@ def section(request, assessment_id, n):
 
 @transaction.atomic
 def _save(assessment, answers):
-    """Write one Response per question of the section, then set the status (INV-33).
+    """Write the section's answers and notes, then set the status (INV-33).
 
-    The first saved answer sets `in_progress`. A saved change to a completed assessment reopens it. Completion
-    and its Result are written in step 7.
+    Only a changed answer or note is written. The first saved answer sets `in_progress`. A changed answer or note
+    on a completed assessment reopens it and clears `completed_at` (CHK-0017 F-3). Completion and its Result are
+    written in step 7.
     """
+    saved = {r.csf_subcategory_id: r for r in assessment.responses.filter(csf_subcategory_id__in=list(answers))}
+    changed = False
     for sid, (response, notes) in answers.items():
-        r = Response.objects.filter(assessment=assessment, csf_subcategory_id=sid).first()
-        if r is None:
-            r = Response(assessment=assessment, csf_subcategory_id=sid)
-        r.response = response
-        r.notes = notes
-        r.save()
-    if assessment.status != Assessment.Status.IN_PROGRESS:
+        r = saved.get(sid) or Response(assessment=assessment, csf_subcategory_id=sid)
+        if r._state.adding or (r.response, r.notes) != (response, notes):
+            r.response = response
+            r.notes = notes
+            r.save()
+            changed = True
+    if changed and assessment.status != Assessment.Status.IN_PROGRESS:
         assessment.status = Assessment.Status.IN_PROGRESS
         assessment.completed_at = None
         assessment.save(update_fields=["status", "completed_at"])

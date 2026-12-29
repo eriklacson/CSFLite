@@ -7,7 +7,10 @@ Reference data stays in `csf_lookup.csv`, never in the database (CO-7).
 import uuid
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator
 from django.db import models
+
+NOTES_MAX = 10_000  # INV-36: on every route, so the form and the Step 10 import share it
 
 
 class Assessment(models.Model):
@@ -55,7 +58,9 @@ class Response(models.Model):
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="responses")  # INV-22
     csf_subcategory_id = models.CharField(max_length=16, validators=[_known_subcategory])
     response = models.CharField(max_length=7, choices=Answer.choices, null=True, blank=True)  # never logged (§4)
-    notes = models.TextField(blank=True, default="")  # never logged (§4). Not read by scoring or exports
+    notes = models.TextField(
+        blank=True, default="", validators=[MaxLengthValidator(NOTES_MAX)]
+    )  # never logged (§4). Not read by scoring or exports
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -27,7 +27,7 @@ REQUESTS_AND_LOGS = (
     "logging.getLogger('django').setLevel(logging.DEBUG)\n"
     "from django.test import Client\n"
     "c = Client()\n"
-    "c.get('/', HTTP_HOST='localhost')\n"
+    "c.get('/assessments/new', HTTP_HOST='localhost')\n"
     "c.get('/healthz', HTTP_HOST='127.0.0.1')\n"
     "c.get('/healthz', HTTP_HOST='evil.example')\n"
 )

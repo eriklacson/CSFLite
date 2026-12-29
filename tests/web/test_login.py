@@ -33,6 +33,7 @@ def test_local_mode_has_no_login_page(client, method):
     assert getattr(client, method)("/login").status_code == 404
 
 
+@pytest.mark.django_db
 @pytest.mark.usefixtures("local_mode")
 def test_local_mode_needs_no_login(client):
     r = client.get("/")

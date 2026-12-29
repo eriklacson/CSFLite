@@ -123,6 +123,8 @@ The template's tenant rows (tenant identity from the session, tenant scoping in 
 | INV-21 | Primary keys **MUST** be UUIDs. Timestamps **MUST** be timezone-aware UTC | Assessment, Response, Evidence, Result | *mechanism proposed*: `USE_TZ = True` and a model test | [P] | unbuilt | PARTIAL | schema §2 |
 | INV-22 | Deleting an Assessment **MUST** cascade to its Responses and Results. Deleting a Response **MUST** cascade to its Evidence rows, and the app **MUST** delete the stored files | Assessment, Response, Evidence, Result | *mechanism proposed*: a delete test per relation | [P] | unbuilt | PARTIAL | schema §2 (M-2, M-3, M-4 relations) |
 | INV-23 | SQLite foreign key enforcement **MUST** be on | local profile | A test. Schema names it, nobody has written it | [P] | unbuilt | UNVERIFIED | schema §4 |
+| INV-33 | **Approved (not derived, architect 2026-12-29, G-12).** An Assessment created on the Scope screen **MUST** start as `draft`. Its first saved answer **MUST** set `in_progress`. Next on the last section with all 25 answered **MUST** set `completed`, set `completed_at` and write one Result. An import **MUST** be saved as `completed` with its Result. A completed assessment **MAY** be edited: a saved change **MUST** set it back to `in_progress`, and finishing again **MUST** write a new Result. Old Results **MUST** be kept. The Results screen **MUST** show the newest Result, or, with none, say the assessment is not finished and link to the first section with a blank | Assessment, Result | *mechanism proposed*: model and page tests per transition | [P] | unbuilt | PARTIAL | schema M-2, M-5. INV-8. Reason: no source said when status changes. An assessor who finds a mistake can fix it without retyping, and past Results stay unchanged. G-12, resolved |
+| INV-34 | **Approved (not derived, architect 2026-12-29, G-1).** Phase 4 models **MUST NOT** carry `organization_id`, composite foreign keys or an Organization row. The tenancy phase adds them | Assessment, Response, Evidence, Result | *mechanism proposed*: a model test that no tenancy field exists | [P] | unbuilt | PARTIAL | scope NG-2. design §3. ADR-0009 amendment 1. schema.md 0.2. G-1, resolved |
 
 ### Delivery
 
@@ -199,9 +201,9 @@ A network run can be publicly reachable, and its data class is not stated. That 
 |---|---|---|---|---|
 | Unauthenticated endpoints | **Approved (not derived, architect 2026-12-28).** `/login` **MUST** accept at most 10 wrong passwords per minute, counted across the whole app. After that, every POST to `/login` **MUST** get HTTP 429 until the minute ends, without checking the password. The count is kept in Django's in-memory cache and resets on restart | Login view. Django local-memory cache, valid because the app runs one Gunicorn worker (AD-3) | PARTIAL | Reason: one password on a network is open to guessing. Behind the operator's proxy every visitor has the same address, and a forwarded address can be faked, so a per-visitor limit can be dodged. Accepted cost: an attacker guessing nonstop can keep the operator out, one minute at a time. *Mechanism proposed*: a test that the 11th wrong password in a minute gets 429. OI-5, resolved |
 | Authenticated endpoints | Not stated. One operator | none | UNSPECIFIED | No source |
-| Expensive operations | One Gunicorn worker. Request timeout not stated | Gunicorn | PARTIAL | AD-3. design §4. G-22 |
-| Upload size | 25 MB per evidence file. Files per response, import CSV size and Django upload memory settings are not stated | Form validation | PARTIAL | design §8. schema M-4. G-22 |
-| Query result size / pagination | The assessment list at `/` has no pagination rule | none | UNSPECIFIED | design §13. G-22 |
+| Expensive operations | One Gunicorn worker. **Approved (not derived, architect 2026-12-29, G-22).** The Gunicorn request timeout **MUST** be 120 seconds | Gunicorn command in the Dockerfile | PARTIAL | AD-3. design §4. Reason: the default 30 seconds can cut off a 25 MB upload on a slow link. G-22, resolved |
+| Upload size | 25 MB per evidence file. **Approved (not derived, architect 2026-12-29, G-22).** At most 10 evidence files per response. An import CSV **MUST NOT** exceed 1 MB (1,048,576 bytes). Django's upload memory settings keep their defaults (2.5 MB). Larger uploads go to a temporary file | Form validation | PARTIAL | design §8. schema M-4. Reason: one operator with a few assessments. The import file is 25 rows, so 1 MB leaves room for long notes. G-22, resolved |
+| Query result size / pagination | **Approved (not derived, architect 2026-12-29, G-22).** The assessment list at `/` has no pagination in Phase 4. It **MUST** list newest first | Assessment list view | PARTIAL | design §13. Reason: one operator with a few assessments. G-22, resolved |
 
 `routes.md` is not written yet.
 
@@ -213,9 +215,9 @@ A network run can be publicly reachable, and its data class is not stated. That 
 |---|---|
 | Code conventions declared | 20 (17 derived, 3 approved but not derived: CO-2, CO-8, CO-20) |
 | With a named mechanism | 12 from the sources or the repo. 8 more with a mechanism proposed only |
-| Invariants declared | 32 (26 derived, 6 approved but not derived: INV-19, INV-20, INV-28, INV-29, INV-31, INV-32). INV-16 is deferred to Phase 7 (ADR-0011). INV-17, INV-18 and INV-26 also carry approved clauses. 2 logging rules in §4 are approved too. INV-28 and INV-29 are approved too (2026-11-08). The same approval covers the mechanisms added to INV-18, F-4 and 2 rows in §4. INV-30 derives from ADR-0011 (2026-11-22). INV-31 and INV-32 are approved 2026-12-28 (OI-3, OI-4). Nothing is left Proposed |
-| With a named mechanism | 18 from the sources or the repo. 14 more with a mechanism proposed only |
-| With a locus assigned | 32 |
+| Invariants declared | 34 (26 derived, 8 approved but not derived: INV-19, INV-20, INV-28, INV-29, INV-31, INV-32, INV-33, INV-34). INV-16 is deferred to Phase 7 (ADR-0011). INV-17, INV-18 and INV-26 also carry approved clauses. 2 logging rules in §4 are approved too. INV-28 and INV-29 are approved too (2026-11-08). The same approval covers the mechanisms added to INV-18, F-4 and 2 rows in §4. INV-30 derives from ADR-0011 (2026-11-22). INV-31 and INV-32 are approved 2026-12-28 (OI-3, OI-4). INV-33 and INV-34 are approved 2026-12-29 (G-12, G-1). Nothing is left Proposed |
+| With a named mechanism | 18 from the sources or the repo. 16 more with a mechanism proposed only |
+| With a locus assigned | 34 |
 | Install status: installed | 14, most only in part (CO-11, CO-12, CO-15, CO-20, INV-1, INV-2, INV-5, INV-7, INV-9, INV-10, INV-18, INV-24, INV-27, INV-28) |
 | Install status: proven | 0 |
 | Failure modes with defined behavior | 7 of 12 (F-5 to F-10, F-12). F-11 in part. F-1 is n/a. F-3 is n/a until Phase 7 (ADR-0011). 2 UNSPECIFIED (F-2, F-4) |

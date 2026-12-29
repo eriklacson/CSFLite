@@ -27,7 +27,7 @@ BOOT = (
     "from django.test import Client\n"
     "get_wsgi_application()\n"
     "Client().get('/healthz', HTTP_HOST='localhost')\n"
-    "Client().get('/', HTTP_HOST='localhost')\n"
+    "Client().get('/assessments/new', HTTP_HOST='localhost')\n"
 )
 
 

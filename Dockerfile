@@ -55,4 +55,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["pyt
 
 # One Gunicorn worker on 0.0.0.0:$PORT. Gunicorn writes its error log to stderr, so 2>&1 sends it to
 # stdout with the rest of the logs (INV-26). Gunicorn's control socket is off: nothing uses it.
-CMD ["sh", "-c", "exec gunicorn --workers 1 --bind 0.0.0.0:${PORT} --access-logfile - --error-logfile - --no-control-socket csflite.wsgi:application 2>&1"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --timeout 120 --bind 0.0.0.0:${PORT} --access-logfile - --error-logfile - --no-control-socket csflite.wsgi:application 2>&1"]

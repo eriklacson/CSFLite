@@ -1,4 +1,5 @@
-"""Views for CSFLite: the placeholder page, `/healthz`, the public-mode login and the Step 4 mock screens."""
+"""Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen and the
+section and results screens (the last two still partly mocked, plan "The mock pieces")."""
 
 import logging
 import time
@@ -8,14 +9,15 @@ from django.conf import settings
 from django.core.cache import cache
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.middleware.csrf import rotate_token
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_http_methods, require_safe
 
 from csflite.assessments import mock
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
+from csflite.assessments.models import Assessment
 
 logger = logging.getLogger("csflite.login")
 
@@ -25,8 +27,9 @@ LOGIN_ERROR = "Wrong password."
 
 
 @require_safe
-def placeholder(request):
-    return render(request, "assessments/placeholder.html")
+def assessment_list(request):
+    """Every assessment, newest first, with no pagination (standards §6, G-22)."""
+    return render(request, "assessments/list.html", {"assessments": Assessment.objects.all()})
 
 
 @require_safe
@@ -105,12 +108,11 @@ def _sections():
     return sections
 
 
-def _mock_context(stage_label, **extra):
-    # While MOCK_SCOPE exists, the <id> in the URL is not looked up (plan "The mock pieces").
+def _context(stage_label, assessment=None, mocked=False, **extra):
     return {
-        "mock": True,
-        "org_label": mock.MOCK_SCOPE["organization"],
-        "assessment_id": mock.MOCK_SCOPE["assessment_id"],
+        "mock": mocked,
+        "org_label": assessment.label if assessment else "",
+        "assessment_id": assessment.id if assessment else None,
         "stage_label": stage_label,
         "sections": _sections(),
         "question_count": len(get_lookup().rows),
@@ -118,35 +120,48 @@ def _mock_context(stage_label, **extra):
     }
 
 
-@require_safe
+SCOPE_ERROR = "Enter the organization name."
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
 def assessment_new(request):
-    return render(
-        request,
-        "assessments/scope.html",
-        _mock_context("New assessment", organization=mock.MOCK_SCOPE["organization"]),
-    )
+    """The Scope screen. A POST with an organization name creates a draft assessment (INV-33)."""
+    if request.method == "POST":
+        name = request.POST.get("organization", "").strip()
+        if name:
+            assessment = Assessment.objects.create(label=name)
+            return redirect("section", assessment_id=assessment.id, n=1)
+        return render(request, "assessments/scope.html", _context("New assessment", error=SCOPE_ERROR))
+    return render(request, "assessments/scope.html", _context("New assessment"))
 
 
 @require_safe
 def section(request, assessment_id, n):
+    assessment = get_object_or_404(Assessment, pk=assessment_id)
     sections = _sections()
     if not 1 <= n <= len(sections):
         raise Http404
-    context = _mock_context(
-        f"Screen {n} of {len(sections)}", section=sections[n - 1], options=OPTIONS, inert=mock.MOCK_FORMS
+    context = _context(
+        f"Screen {n} of {len(sections)}",
+        assessment,
+        mocked=True,
+        section=sections[n - 1],
+        options=OPTIONS,
+        inert=mock.MOCK_FORMS,
     )
-    context["assessment_id"] = assessment_id
     return render(request, "assessments/section.html", context)
 
 
 @require_safe
 def results(request, assessment_id):
-    context = _mock_context(
+    assessment = get_object_or_404(Assessment, pk=assessment_id)
+    context = _context(
         "Complete",
+        assessment,
+        mocked=True,
         placeholder=mock.MOCK_RESULTS,
         exports_disabled=mock.MOCK_EXPORTS,
         severities=SEVERITIES,
         rows=get_lookup().rows,
     )
-    context["assessment_id"] = assessment_id
     return render(request, "assessments/results.html", context)

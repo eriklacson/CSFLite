@@ -3,6 +3,7 @@
 import pytest
 
 
+@pytest.mark.django_db
 def test_home_page_answers(client):
     assert client.get("/").status_code == 200
 
@@ -15,6 +16,7 @@ def test_healthz_returns_ok(client):
     assert r["Content-Type"].startswith("text/plain")
 
 
+@pytest.mark.django_db
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1"])
 def test_loopback_hosts_are_answered(client, host):
     assert client.get("/healthz", HTTP_HOST=host).status_code == 200

@@ -104,6 +104,7 @@ def test_cookies_are_secure(public_mode):
 # --- local mode ----------------------------------------------------------------------------------
 
 
+@pytest.mark.django_db
 @pytest.mark.usefixtures("local_mode")
 @pytest.mark.parametrize("headers", [{}, HTTPS])
 def test_local_mode_does_not_redirect_or_send_hsts(client, headers):

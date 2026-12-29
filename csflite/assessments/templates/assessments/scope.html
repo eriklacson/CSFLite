@@ -2,7 +2,8 @@
 {% block title %}New assessment · CSFLite{% endblock %}
 {% block main %}
 <main style="flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;max-width:1180px;width:100%;margin:0 auto;padding:64px 40px 72px;box-sizing:border-box">
-  <section style="display:flex;flex-direction:column;gap:28px">
+  <form method="post" action="/assessments/new" style="display:flex;flex-direction:column;gap:28px;margin:0">
+    {% csrf_token %}
     <div>
       <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">Step 01 — Scope</div>
       <h1 style="font-size:52px;line-height:1.02;margin:0 0 14px;letter-spacing:.01em">Run a coverage assessment in the browser</h1>
@@ -11,7 +12,8 @@
 
     <div class="field" style="max-width:420px">
       <label for="org">Organization</label>
-      <input id="org" class="input" type="text" value="{{ organization }}" placeholder="{{ organization }}">
+      <input id="org" class="input" type="text" name="organization" placeholder="Organization name" autocomplete="organization"{% if error %} aria-invalid="true" aria-describedby="org-error"{% endif %}>
+      {% if error %}<div id="org-error" role="alert" style="font-size:13px;color:var(--color-accent-800);margin-top:6px">{{ error }}</div>{% endif %}
     </div>
 
     <div>
@@ -27,13 +29,13 @@
     </div>
 
     <div style="display:flex;align-items:center;gap:18px;margin-top:4px">
-      <a class="btn btn-primary blueprint" href="/assessments/{{ assessment_id }}/section/1" style="padding:11px 26px;font-size:15px">
+      <button type="submit" class="btn btn-primary blueprint" style="padding:11px 26px;font-size:15px">
         <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
         Begin assessment
-      </a>
+      </button>
       <span style="font-size:12px;opacity:.6">{{ question_count }} questions · {{ sections|length }} screens</span>
     </div>
-  </section>
+  </form>
 
   <aside class="blueprint" style="align-self:start;padding:26px 24px;display:flex;flex-direction:column;gap:0">
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>

@@ -89,3 +89,20 @@ configuration mistake would give a stranger access to a tenant.
 **Passwords alongside single sign-on.** Rejected. It adds reset and guessing risks for little gain.
 
 **Add the tenant key when multi-tenant starts.** Rejected. It is the migration this ADR avoids.
+
+## Amendment 1 (architect 2026-12-29, G-1)
+
+Phase 4 has no tenancy (scope NG-2, design §3). The tenant-ready columns are deferred to the
+multi-tenant release.
+
+- The Phase 4 tables (Assessment, Response, Evidence, Result) carry no `organization_id` and no
+  composite foreign keys.
+- Phase 4 has no Organization table and no seeded row. Organization arrives with the multi-tenant
+  release.
+- `current_organization(request)` arrives with the multi-tenant release.
+- The multi-tenant release adds `organization_id` to the four Phase 4 tables with a migration that
+  fills it. This is the migration the decision above set out to avoid. The architect accepts that
+  cost to keep Phase 4 simple.
+- Whether evidence paths start with the organization id stays open (`standards-gaps.md` G-2).
+
+The rest of this ADR stands for the multi-tenant release. `schema.md` is amended to match.

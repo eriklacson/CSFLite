@@ -32,7 +32,9 @@ LOGIN_ERROR = "Wrong password."
 @require_safe
 def assessment_list(request):
     """Every assessment, newest first, with no pagination (standards §6, G-22)."""
-    assessments = Assessment.objects.annotate(answered=Count("responses", filter=Q(responses__response__isnull=False)))
+    # Django drops Meta.ordering from a grouped query, so the newest-first order is set again here.
+    answered = Count("responses", filter=Q(responses__response__isnull=False))
+    assessments = Assessment.objects.annotate(answered=answered).order_by(*Assessment._meta.ordering)
     context = {"assessments": assessments, "question_count": len(get_lookup().rows)}
     return render(request, "assessments/list.html", context)
 

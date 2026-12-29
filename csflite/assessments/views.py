@@ -15,6 +15,7 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods, require_safe
 
 from csflite.assessments import mock
+from csflite.assessments.forms import ScopeForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
 from csflite.assessments.models import Assessment
@@ -120,18 +121,16 @@ def _context(stage_label, assessment=None, mocked=False, **extra):
     }
 
 
-SCOPE_ERROR = "Enter the organization name."
-
-
 @require_http_methods(["GET", "HEAD", "POST"])
 def assessment_new(request):
-    """The Scope screen. A POST with an organization name creates a draft assessment (INV-33)."""
+    """The Scope screen. A valid name creates a draft assessment (INV-33). The form checks it (INV-35)."""
     if request.method == "POST":
-        name = request.POST.get("organization", "").strip()
-        if name:
-            assessment = Assessment.objects.create(label=name)
+        form = ScopeForm(request.POST)
+        if form.is_valid():
+            assessment = Assessment.objects.create(label=form.cleaned_data["organization"])
             return redirect("section", assessment_id=assessment.id, n=1)
-        return render(request, "assessments/scope.html", _context("New assessment", error=SCOPE_ERROR))
+        error = form.errors["organization"][0]
+        return render(request, "assessments/scope.html", _context("New assessment", error=error))
     return render(request, "assessments/scope.html", _context("New assessment"))
 
 

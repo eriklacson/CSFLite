@@ -2,9 +2,9 @@
 doc: standards-gaps
 mode: build
 system: CSFLite
-version: 0.1
-date: 2026-10-24
-source: docs/specs/architecture.md v0.1, docs/specs/schema.md v0.1
+version: 0.2
+date: 2026-12-29
+source: docs/specs/architecture.md v0.1, docs/specs/schema.md v0.2
 stack_ref: docs/specs/architecture.md §3
 ---
 
@@ -27,7 +27,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 |---|---|---|---|---|---|---|
 | G-1 | CONFLICT | Tenancy timing. The architect directed that tenancy is a later phase. Design §3 and scope agree: organizations and tenancy are out of Phase 4. ADR-0009 and schema still put `organization_id`, composite foreign keys, a seeded Organization row and `current_organization(request)` into the Phase 4 tables. ADR-0009, `AGENTS.md` and arch TB-2 agree there are no tenants in Phase 4. The disagreement is only about the tenant-ready columns and the Organization row | ADR-0009. schema §1 to §4, §6. scope §5 NG-2. design §3 | RESOLVED 2026-12-29. Architect: no tenancy columns in Phase 4. `schema.md` 0.2 and ADR-0009 amendment 1 drop `organization_id`, the composite foreign keys, the Organization row and `current_organization(request)` for Phase 4. The tenancy phase adds them back. INV-34 | Architect | Scope, §2 Data model, INV-12 |
 | G-2 | CONFLICT | Evidence storage path. Design: `<assessment id>/<random name>.<ext>`. Schema: `org/<organization_id>/<random>`, with no extension shown. The `org/` prefix is a tenancy feature (G-1) | design §8. schema M-4. ADR-0009 | INV-12 requires only a random name and no original filename. The path prefix and the extension are not decided | Architect | INV-12 |
-| G-3 | CONFLICT | Results per assessment. Scope says "an immutable result snapshot per assessment", which reads as one. Schema and ADR-0009 say an assessment can have many, and the latest is current. Design §8 says only "Immutable snapshot", with no count | scope §4 D-4. schema M-5. ADR-0009. design §8 | Follows schema | Architect | INV-8 |
+| G-3 | CONFLICT | Results per assessment. Scope says "an immutable result snapshot per assessment", which reads as one. Schema and ADR-0009 say an assessment can have many, and the latest is current. Design §8 says only "Immutable snapshot", with no count | scope §4 D-4. schema M-5. ADR-0009. design §8 | RESOLVED 2026-12-29. Architect, with G-12: an assessment can have many Results, and old ones are kept. Follows schema M-5. INV-33. Scope §4 D-4 reads as one Result and is not amended; read it as one snapshot each time an assessment is finished | Architect | INV-8 |
 | G-4 | CONFLICT | Base image tag. The design said `python:3.12-slim`. AD-11 and arch §3 say `python:3.12.15-slim`, pinned to a patch | design §12. arch §3, AD-11 | RESOLVED 2026-12-05. The design now says `python:3.12.15-slim` | Architect | CO-12 |
 | G-5 | CONFLICT | The brief contradicts itself on path configuration. Its §3 Path Configuration contract says it is retired in Phase 4 and replaced by the design §9 environment variables. Its §3 Design Rules and §5 Boundary Rules still say paths resolve only through `path_config.json`, and §12 says those are rewritten only once Phase 4 ships. It is unclear which applies to web code built before then | brief §3, §5, §12. design §9, §15 | Follows design §9 for web code. The `path_config.json` rule stays in force for CLI code | Architect | CO-8 |
 | G-23 | CONFLICT | Changing a subcategory. Brief §8 (binding) says a change needs `csf_lookup.csv` "and the corresponding governance template row". ADR-0004 and design §8 say the template is regenerated once and then frozen | brief §8. ADR-0004. design §8 | CO-15 follows ADR-0004 | Architect | CO-15 |
@@ -131,3 +131,13 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by ADR-0011 | 1 (G-25) |
 | Gaps resolved by aligning the design | 1 (G-4) |
 | Gaps resolved by the architect 2026-12-28 | 2 (G-18, G-26) |
+| Gaps resolved by the architect 2026-12-29 | 4 (G-1, G-3, G-12, G-22) |
+
+---
+
+## 7. Recorded overrides
+
+| Date | Override | Why | Decided by |
+|---|---|---|---|
+| 2026-12-29 | One-time edit of 8 locked tests, against P-3 (CHK-0015 F-2). Six gained `@pytest.mark.django_db`: `test_health.py::test_home_page_answers`, `test_health.py::test_loopback_hosts_are_answered` (2 cases), `test_https.py::test_local_mode_does_not_redirect_or_send_hsts` (2 cases), `test_login.py::test_local_mode_needs_no_login`. Two startup tests request `/assessments/new` in place of `/`: `test_config.py::test_logs_go_to_stdout_and_never_hold_the_secret_key`, `test_database.py::test_starting_the_app_runs_no_migrations`. No assertion changed | Step 5 made `/` the real assessment list, which reads the database. The tests assumed `/` never did | Architect |
+| 2026-12-29 | The assessment list at `/` keeps the line "CSFLite is running." for good (CHK-0015 F-8) | Locked tests and the T-13 check look for it. It is a harmless status line | Architect |

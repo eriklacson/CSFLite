@@ -5,15 +5,6 @@ It holds no reference data: every subcategory, question and weight comes from `c
 The mock computes no score (CO-3).
 """
 
-import uuid
-
-# The prototype's sample organization, and one fixed assessment ID the Scope screen links to.
-# While this exists, the <id> in /assessments/<id>/... is not looked up. Removed by T-42.
-MOCK_SCOPE = {
-    "organization": "Acme Health Systems",
-    "assessment_id": uuid.UUID("00000000-0000-4000-8000-000000000001"),
-}
-
 # Yes / Partial / No and Next are inert, so nothing is saved. Removed by T-46.
 MOCK_FORMS = True
 

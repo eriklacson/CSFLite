@@ -5,7 +5,7 @@ from django.urls import path
 from csflite.assessments import views
 
 urlpatterns = [
-    path("", views.placeholder, name="placeholder"),
+    path("", views.assessment_list, name="assessment-list"),
     path("healthz", views.healthz, name="healthz"),
     path("login", views.login, name="login"),
     path("logout", views.logout, name="logout"),

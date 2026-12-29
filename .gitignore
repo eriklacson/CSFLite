@@ -209,3 +209,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# collectstatic output, built inside the image
+staticfiles/

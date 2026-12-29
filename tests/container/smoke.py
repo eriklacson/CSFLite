@@ -392,6 +392,8 @@ def step_4():
         for path in screens:
             status, headers, _ = browser.send("GET", path)
             check(status == 302 and header(headers, "Location") == "/login", f"public mode: {path} needs the login")
+        status, _, _ = browser.send("GET", "/static/assessments/styles.css")
+        check(status == 200, "public mode: the stylesheet loads without a login (INV-17)")
         browser.send("GET", "/login")
         status, _, body = browser.send("POST", "/login", {"password": password})
         check(status == 302, f"public mode: sign in (status {status})")

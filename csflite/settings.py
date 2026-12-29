@@ -120,11 +120,11 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 # because Gunicorn runs one worker (standards §6, AD-3). It resets on restart.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
-# Static files: the app's own stylesheet, served by WhiteNoise from the app's `static/` folder (design §7).
-# WhiteNoise reads the files through Django's finders, so the image needs no `collectstatic` step and
-# no static folder on disk. Evidence is never a static file (INV-11).
+# Static files: the app's own stylesheet, served by WhiteNoise (design §7). The image build runs
+# `collectstatic` into STATIC_ROOT (design §12). `/static/` needs no login, so the login page can load its
+# stylesheet (INV-17). Evidence is never a static file (INV-11).
 STATIC_URL = "static/"
-WHITENOISE_USE_FINDERS = True
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

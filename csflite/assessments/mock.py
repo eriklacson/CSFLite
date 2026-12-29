@@ -5,9 +5,6 @@ It holds no reference data: every subcategory, question and weight comes from `c
 The mock computes no score (CO-3).
 """
 
-# Yes / Partial / No and Next are inert, so nothing is saved. Removed by T-46.
-MOCK_FORMS = True
-
 # The placeholder shown for every figure on the Results screen. Removed by T-54.
 MOCK_RESULTS = "—"
 

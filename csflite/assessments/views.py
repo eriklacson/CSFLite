@@ -1,5 +1,5 @@
-"""Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen and the
-section and results screens (the last two still partly mocked, plan "The mock pieces")."""
+"""Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen, the section
+screens, which save answers and notes, and the results screen (still mocked, plan "The mock pieces")."""
 
 import logging
 import time
@@ -7,6 +7,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.middleware.csrf import rotate_token
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,10 +17,10 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods, require_safe
 
 from csflite.assessments import mock
-from csflite.assessments.forms import ScopeForm
+from csflite.assessments.forms import ANSWERS, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
-from csflite.assessments.models import Assessment
+from csflite.assessments.models import Assessment, Response
 
 logger = logging.getLogger("csflite.login")
 
@@ -30,7 +32,9 @@ LOGIN_ERROR = "Wrong password."
 @require_safe
 def assessment_list(request):
     """Every assessment, newest first, with no pagination (standards §6, G-22)."""
-    return render(request, "assessments/list.html", {"assessments": Assessment.objects.all()})
+    assessments = Assessment.objects.annotate(answered=Count("responses", filter=Q(responses__response__isnull=False)))
+    context = {"assessments": assessments, "question_count": len(get_lookup().rows)}
+    return render(request, "assessments/list.html", context)
 
 
 @require_safe
@@ -89,9 +93,8 @@ def logout(request):
     return HttpResponseRedirect("/login")
 
 
-# --- Step 4 mock screens (plan "The mock pieces"). Questions come from csf_lookup.csv (CO-7) ---------
+# --- The questionnaire screens. Questions come from csf_lookup.csv (CO-7) --------------------------------
 
-OPTIONS = ("Yes", "Partial", "No")
 SEVERITIES = (
     ("High — control absent", "background:var(--color-accent-800)"),
     ("Medium — partial coverage", "background:var(--color-accent-200)"),
@@ -134,21 +137,78 @@ def assessment_new(request):
     return render(request, "assessments/scope.html", _context("New assessment"))
 
 
-@require_safe
+def _progress(assessment):
+    """How many of the 25 questions have a saved answer."""
+    return assessment.responses.exclude(response=None).count()
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
 def section(request, assessment_id, n):
+    """A section screen. Next saves the whole section, or nothing if any answer is blank or wrong (INV-1, F-6)."""
     assessment = get_object_or_404(Assessment, pk=assessment_id)
     sections = _sections()
     if not 1 <= n <= len(sections):
         raise Http404
+    rows = sections[n - 1]["rows"]
+
+    if request.method == "POST":
+        form = SectionForm(rows, request.POST)
+        if form.is_valid():
+            _save(assessment, form.answers())
+            if n == len(sections):
+                return redirect("results", assessment_id=assessment.id)
+            return redirect("section", assessment_id=assessment.id, n=n + 1)
+    else:
+        ids = [row["csf_subcategory_id"] for row in rows]
+        initial = {}
+        for r in assessment.responses.filter(csf_subcategory_id__in=ids):
+            initial[r.csf_subcategory_id] = r.response
+            initial[f"notes-{r.csf_subcategory_id}"] = r.notes
+        form = SectionForm(rows, initial=initial)
+
+    questions = [
+        {
+            "row": row,
+            "answer": form[row["csf_subcategory_id"]].value(),
+            "notes": form[f"notes-{row['csf_subcategory_id']}"].value() or "",
+            "notes_name": f"notes-{row['csf_subcategory_id']}",
+            "error": (form.errors.get(row["csf_subcategory_id"]) or [""])[0],
+        }
+        for row in rows
+    ]
+    answered = _progress(assessment)
     context = _context(
         f"Screen {n} of {len(sections)}",
         assessment,
-        mocked=True,
         section=sections[n - 1],
-        options=OPTIONS,
-        inert=mock.MOCK_FORMS,
+        questions=questions,
+        options=ANSWERS,
+        blocked=form.is_bound,
+        answered=answered,
+        percent=round(100 * answered / len(get_lookup().rows)),
+        on_screen=sum(1 for q in questions if q["answer"] in ANSWERS),
     )
     return render(request, "assessments/section.html", context)
+
+
+@transaction.atomic
+def _save(assessment, answers):
+    """Write one Response per question of the section, then set the status (INV-33).
+
+    The first saved answer sets `in_progress`. A saved change to a completed assessment reopens it. Completion
+    and its Result are written in step 7.
+    """
+    for sid, (response, notes) in answers.items():
+        r = Response.objects.filter(assessment=assessment, csf_subcategory_id=sid).first()
+        if r is None:
+            r = Response(assessment=assessment, csf_subcategory_id=sid)
+        r.response = response
+        r.notes = notes
+        r.save()
+    if assessment.status != Assessment.Status.IN_PROGRESS:
+        assessment.status = Assessment.Status.IN_PROGRESS
+        assessment.completed_at = None
+        assessment.save(update_fields=["status", "completed_at"])
 
 
 @require_safe

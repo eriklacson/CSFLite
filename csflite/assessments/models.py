@@ -6,6 +6,7 @@ Reference data stays in `csf_lookup.csv`, never in the database (CO-7).
 
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -25,6 +26,50 @@ class Assessment(models.Model):
 
     class Meta:
         ordering = ["-created_at"]  # the list at / is newest first (standards §6, G-22)
+
+    def __str__(self):
+        return str(self.id)
+
+
+def _known_subcategory(value):
+    """INV-4: the ID must be one of the 25 rows of csf_lookup.csv, as loaded at boot."""
+    from csflite.assessments.lookup import get_lookup
+
+    if value not in {row["csf_subcategory_id"] for row in get_lookup().rows}:
+        raise ValidationError("Unknown CSF subcategory.", code="unknown_subcategory")
+
+
+class Response(models.Model):
+    """The answer to one of the 25 questions in one assessment (schema M-3).
+
+    `response` stays empty until answered and is never defaulted (INV-1). Every save runs the model's checks,
+    so an unknown subcategory or a wrong value is refused (INV-1, INV-4). The database refuses a wrong value too.
+    """
+
+    class Answer(models.TextChoices):
+        YES = "Yes", "Yes"
+        PARTIAL = "Partial", "Partial"
+        NO = "No", "No"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)  # INV-21
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="responses")  # INV-22
+    csf_subcategory_id = models.CharField(max_length=16, validators=[_known_subcategory])
+    response = models.CharField(max_length=7, choices=Answer.choices, null=True, blank=True)  # never logged (§4)
+    notes = models.TextField(blank=True, default="")  # never logged (§4). Not read by scoring or exports
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["assessment", "csf_subcategory_id"], name="one_response_per_subcategory"),
+            models.CheckConstraint(
+                condition=models.Q(response__in=["Yes", "Partial", "No"]) | models.Q(response__isnull=True),
+                name="response_is_yes_partial_or_no",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return str(self.id)

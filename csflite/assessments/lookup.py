@@ -4,7 +4,9 @@ The file is read and checked when Django starts. A missing, unreadable or invali
 with an error that names the path and the `CSFLITE_CSF_LOOKUP` setting (F-9, G-18). After that the
 app never reads the file again. The rows live in memory only, never in the database.
 
-The checks are the ones `tests/test_csf_lookup_data.py` runs on the shipped file (INV-10).
+The checks are a subset of the ones `tests/test_csf_lookup_data.py` runs on the shipped file (INV-10, F-9).
+Two of those run only in the test suite, because the image does not ship their inputs: the match with
+the checklist template's IDs, and the CSWP 29 ID list (INV-27).
 """
 
 import csv

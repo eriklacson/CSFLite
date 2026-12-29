@@ -139,7 +139,7 @@ Components and versions: `docs/specs/architecture.md` §3 and AD-9. Why each was
 
 ## 8. Data model
 
-Reference data stays in version-controlled files and is loaded once at boot, from the path in `CSFLITE_CSF_LOOKUP` (§9). It does not move into the database. Spec brief §8 holds: reweighting a subcategory means editing `csf_lookup.csv`, with no code change. Because the file ships in the image (§12) and is read at boot, the edit takes effect on the next image build and restart.
+Reference data stays in version-controlled files and is loaded once at boot, from the path in `CSFLITE_CSF_LOOKUP` (§9). It does not move into the database. Spec brief §8 holds: reweighting a subcategory means editing `csf_lookup.csv`, with no code change. By default the file ships in the image (§12) and is read at boot, so the edit takes effect on the next image build and restart. If the operator points `CSFLITE_CSF_LOOKUP` at another file (§12, G-26), the edit takes effect on the next restart.
 
 ### Reference data source for the questionnaire
 
@@ -197,7 +197,7 @@ All configuration comes from the environment. There is no per-environment settin
 | `CSFLITE_PASSWORD` | none | Required when `CSFLITE_PUBLIC` is `true`. Application refuses to start otherwise |
 | `PORT` | `8000` | Not `CSFLITE_`-prefixed — the platform convention most container hosts use. Gunicorn binds `0.0.0.0:$PORT` inside the container; see §10 for why. The local compose file forwards `PORT` into the container and publishes the same number on the host (§11) |
 | `CSFLITE_MEDIA_ROOT` | `/data/evidence` | Filesystem storage path for evidence |
-| `CSFLITE_CSF_LOOKUP` | `/app/data/csf_lookup.csv` | Path to the reference data. The image ships this file (§12). `lookup_digest` (§8) is computed over its bytes |
+| `CSFLITE_CSF_LOOKUP` | `/app/data/csf_lookup.csv` | Path to the reference data. By default, the file the image ships (§12). The operator can point it at another file (G-26). `lookup_digest` (§8) is computed over the bytes of the file loaded |
 | `CSFLITE_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Loopback names only. Widening this beyond the loopback defaults requires `CSFLITE_PUBLIC=true`. See §10 |
 | `CSFLITE_DEBUG` | off | |
 

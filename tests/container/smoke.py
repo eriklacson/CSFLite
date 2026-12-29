@@ -107,7 +107,7 @@ class Browser:
             form = {"csrfmiddlewaretoken": self.cookies["csrftoken"].value, **form}
             body = urllib.parse.urlencode(form)
             headers["Content-Type"] = "application/x-www-form-urlencoded"
-            headers["Origin"] = "https://localhost"
+            headers["Origin"] = "https://localhost" if https else "http://localhost"
         status, got, text = request(self.port, method, path, headers, body)
         self.last_cookies = SimpleCookie()
         for k, v in got:
@@ -176,8 +176,9 @@ def step_2():
     run_container(env)
     try:
         print("  ok  the container is healthy on the default port")
-        status, body = get(8000, "/")
-        check(status == 200 and "CSFLite is running" in body, "/ shows the placeholder on localhost:8000")
+        # Since step 5, / reads the database, and this run has no migrations. The Scope screen does not.
+        status, body = get(8000, "/assessments/new")
+        check(status == 200 and "Step 01 — Scope" in body, "the Scope screen opens on localhost:8000")
         for host in ("localhost", "127.0.0.1"):
             status, body = get(8000, "/healthz", host=host)
             check(status == 200 and body.strip() == "ok", f"/healthz returns ok with Host {host}")
@@ -229,12 +230,12 @@ def step_3():
     env = {"CSFLITE_SECRET_KEY": key}
     run_container(env)
     try:
-        status, _, body = request(8000, "GET", "/")
-        check(status == 200 and "CSFLite is running" in body, "local mode: / opens with no login")
+        status, _, body = request(8000, "GET", "/assessments/new")
+        check(status == 200 and "Step 01 — Scope" in body, "local mode: pages open with no login")
         for path in ("/login", "/logout"):
             status, _, _ = request(8000, "GET", path)
             check(status == 404, f"local mode: {path} returns 404")
-        status, headers, _ = request(8000, "GET", "/", HTTPS)
+        status, headers, _ = request(8000, "GET", "/assessments/new", HTTPS)
         check(status == 200, "local mode: no HTTPS redirect")
         check(header(headers, "Strict-Transport-Security") is None, "local mode: no HSTS")
         check(not db.exists(), "starting the app does not create the database")
@@ -320,9 +321,6 @@ def step_4():
     password = f"canary-{secrets.token_hex(16)}"
     rows = lookup_rows()
     functions = list(dict.fromkeys(r["csf_function"] for r in rows))
-    aid = uuid.uuid4()
-    screens = ["/assessments/new"] + [f"/assessments/{aid}/section/{n}" for n in range(1, 7)]
-    screens.append(f"/assessments/{aid}/results")
 
     print("step 4: a bad lookup file stops the app")
     shutil.copyfile(PROJECT_ROOT / "data" / "csf_lookup.csv", DATA_DIR / "other.csv")
@@ -348,8 +346,14 @@ def step_4():
 
     print("step 4: local mode, the mock screens")
     env = {"CSFLITE_SECRET_KEY": key}
+    # Since step 5, IDs are looked up, so the demo needs the tables and one real assessment.
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
     run_container(env)
     try:
+        aid = create_assessment(Browser(8000), "Example Org")
+        mocked = [f"/assessments/{aid}/section/{n}" for n in range(1, 7)] + [f"/assessments/{aid}/results"]
+        screens = ["/assessments/new", *mocked]
         status, body = get(8000, "/")
         check(status == 200 and 'href="/assessments/new"' in body, "/ links to the Scope screen")
         status, body = get(8000, "/assessments/new")
@@ -374,18 +378,17 @@ def step_4():
         status, body = get(8000, f"/assessments/{aid}/results")
         check(status == 200 and "—" in body and "Gap heatmap" in body, "the Results screen shows placeholders")
         check(body.count("disabled") >= 2, "both export buttons are disabled")
-        for path in screens:
+        for path in mocked:
             _, body = get(8000, path)
             check("Prototype content" in body, f"{path} shows the Prototype content banner")
+        for path in screens:
+            _, body = get(8000, path)
             check(not re.search(r"(?i)support\.js|_ds_bundle\.js|react", body), f"{path} loads no prototype script")
     finally:
         stop(env)
 
     print("step 4: public mode")
     env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
-    # Sign-in stores a session, so the database needs its tables first (INV-25: never on start).
-    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
-    stop({})
     run_container(env)
     browser = Browser(8000)
     try:
@@ -399,12 +402,96 @@ def step_4():
         check(status == 302, f"public mode: sign in (status {status})")
         for path in screens:
             status, _, body = browser.send("GET", path)
-            check(status == 200 and "Prototype content" in body, f"public mode, signed in: {path} opens")
+            check(status == 200, f"public mode, signed in: {path} opens")
+            if path in mocked:
+                check("Prototype content" in body, f"public mode, signed in: {path} shows the banner")
     finally:
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4}
+def create_assessment(browser, name):
+    """Submit the Scope screen in local mode. Returns the new assessment's ID from the redirect."""
+    browser.send("GET", "/assessments/new", https=False)
+    status, headers, _ = browser.send("POST", "/assessments/new", {"organization": name}, https=False)
+    location = header(headers, "Location") or ""
+    found = re.fullmatch(r"/assessments/([0-9a-f-]{36})/section/1", location)
+    check(status == 302 and found is not None, f"the Scope screen creates an assessment (status {status})")
+    return found.group(1)
+
+
+def step_5():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    canary = f"canary-{secrets.token_hex(8)}@test"
+    rows = lookup_rows()
+    functions = list(dict.fromkeys(r["csf_function"] for r in rows))
+    env = {"CSFLITE_SECRET_KEY": key}
+
+    print("step 5: migrations")
+    r = compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    check("Applying assessments.0001_initial" in r.stdout, "migrate creates the assessment table")
+    stop({})
+
+    print("step 5: local mode, real assessments")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        status, body = get(8000, "/")
+        check(status == 200 and "No assessments yet" in body, "/ lists assessments, and it starts empty")
+        _, body = get(8000, "/assessments/new")
+        check('name="organization"' in body and "Acme Health Systems" not in body, "the Scope screen asks for a name")
+        browser.send("GET", "/assessments/new", https=False)
+        status, _, body = browser.send("POST", "/assessments/new", {"organization": "  "}, https=False)
+        check(status == 200 and "Enter the organization name." in body, "a blank name is rejected")
+        aid = create_assessment(browser, canary)
+        _, body = get(8000, "/")
+        check(canary in body and f"/assessments/{aid}/section/1" in body, "/ lists the new assessment")
+        for n, fn in enumerate(functions, 1):
+            status, body = get(8000, f"/assessments/{aid}/section/{n}")
+            ids = [r["csf_subcategory_id"] for r in rows if r["csf_function"] == fn]
+            check(
+                status == 200 and canary in body and all(i in body for i in ids),
+                f"section {n} shows {fn} and its {len(ids)} lookup rows",
+            )
+        status, _ = get(8000, f"/assessments/{aid}/section/7")
+        check(status == 404, "section 7 is a 404")
+        status, _ = get(8000, f"/assessments/{aid}/results")
+        check(status == 200, "the Results screen opens for the assessment")
+        for path in (f"/assessments/{uuid.uuid4()}/section/1", f"/assessments/{uuid.uuid4()}/results"):
+            status, _ = get(8000, path)
+            check(status == 404, f"an unknown assessment ID gets a 404 ({path.split('/')[3]})")
+    finally:
+        logs = container_logs(env)
+        stop(env)
+    check(canary not in logs, "the organization name never appears in the logs")
+
+    print("step 5: restart")
+    run_container(env)
+    try:
+        status, body = get(8000, "/")
+        check(status == 200 and canary in body, "after a restart the assessment is still listed")
+        status, _ = get(8000, f"/assessments/{aid}/section/1")
+        check(status == 200, "after a restart its section screens still open")
+    finally:
+        stop(env)
+
+    print("step 5: public mode")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        for path in ("/", "/assessments/new", f"/assessments/{aid}/section/1", f"/assessments/{aid}/results"):
+            status, headers, _ = browser.send("GET", path)
+            check(status == 302 and header(headers, "Location") == "/login", f"public mode: {path} needs the login")
+        browser.send("GET", "/login")
+        browser.send("POST", "/login", {"password": password})
+        status, _, body = browser.send("GET", "/")
+        check(status == 200 and canary in body, "public mode, signed in: / lists the assessment")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5}
 
 
 def prepare_data_dir(root):

@@ -54,7 +54,7 @@ In build mode, CONFIRMED means decided in the design or an ADR, with an exact ve
 | Database | SQLite at the fixed path `/data/csflite.db`. PostgreSQL through `DATABASE_URL` in Phase 7 (ADR-0011) | SQLite is the build bundled in the Python image. PostgreSQL 18 recorded for Phase 7 | CONFIRMED | design §7, §9 |
 | Database driver | `psycopg` with the binary extra, PostgreSQL only. Phase 7 (ADR-0011) | 3.3.6 | CONFIRMED | AD-11. Not in the Phase 4 image |
 | File storage | Django `STORAGES` with `FileSystemStorage`. `django-storages` over `boto3` in Phase 7 (ADR-0011) | 5.2.20, built into Django. django-storages 1.14.6 and boto3 1.43.118 recorded for Phase 7 | CONFIRMED | design §7, §8. OI-11 |
-| Static files | WhiteNoise | 6.12.0 | CONFIRMED | design §7 |
+| Static files | WhiteNoise | 6.12.0 | CONFIRMED | design §7. Collected into the image by `collectstatic` at build time (design §12, CHK-0013 F-4) |
 | Application server | Gunicorn, one worker | 26.2.0 | CONFIRMED | design §4, §7 |
 | Interactivity | htmx, only if a page needs it | 2.0.11 | CONFIRMED | design §7 |
 | Web test runner | `pytest-django`, test-only dependency | 4.14.0 | CONFIRMED | ADR-0013, `poetry.lock`. Latest release on 2026-12-23 (PIN-1) |
@@ -93,7 +93,7 @@ TB-1 differs by profile, and that is the main finding: the local profile has no 
 | TB-4 | Application → external service | n/a in Phase 4 | n/a. The database and evidence store are local files. Object storage and Postgres credentials arrive in Phase 7 (ADR-0011) | n/a | CONFIRMED | design §9, ADR-0011 |
 | TB-5 | Browser → evidence file | Operator → stored file | Download only through an application view, streamed from storage as an attachment. No public URL and no signed URL. WhiteNoise never serves the evidence directory | Route handler (view) | CONFIRMED | design §8, §17 |
 | TB-6 | Uploaded file → application | Operator's file → storage | Extension allowlist of nine types, 25 MB cap, random stored filename. The original name stays in the database row only | Form validation | PARTIAL | design §8 |
-| TB-7 | Reference data → scoring | `csf_lookup.csv` → scores | Loaded once at boot from the image. A SHA-256 `lookup_digest` is stored with each result. `tests/test_csf_lookup_data.py` validates the file | Application boot and test suite | CONFIRMED | design §8, ADR-0004 |
+| TB-7 | Reference data → scoring | `csf_lookup.csv` → scores | Loaded once at boot from the path in `CSFLITE_CSF_LOOKUP`. The default is the file the image ships, `/app/data/csf_lookup.csv`. The operator can point the setting at another file (G-26). A missing or invalid file stops the app (F-9). A SHA-256 `lookup_digest` of the file loaded is stored with each result. `tests/test_csf_lookup_data.py` validates the shipped file, including the template and CSWP 29 checks that do not run at boot | Application boot and test suite | CONFIRMED | design §8, §12, ADR-0004. Amended 2026-12-29 (architect, CHK-0013 F-2, F-5) |
 | TB-8 | Imported CSV → scoring | Operator's CSV → assessment | Form rules, all 25 subcategories present once, then the scoring guards for invalid responses and unknown IDs. A rejected import creates no assessment | Import view, then `generate_governance_assessement()` | CONFIRMED | design §14 |
 
 ---
@@ -110,7 +110,7 @@ Evidence files are the most sensitive data and the least protected. The applicat
 | Original evidence filenames | `Evidence` row, database | Confidential. Can name the organization | Database default | PARTIAL | design §8 |
 | Engagement label | `Assessment.label`, database | Confidential. Identifies the organization | Database default | PARTIAL | design §8 |
 | Result snapshots | `Result` model: assessment, heatmap, `lookup_digest` | Confidential. Immutable once written | Database default | CONFIRMED | design §8 |
-| Reference data | `csf_lookup.csv` in the image | Not sensitive. Version-controlled | Version control | CONFIRMED | ADR-0004 |
+| Reference data | `csf_lookup.csv` in the image by default, or the file `CSFLITE_CSF_LOOKUP` names (G-26) | Not sensitive. Version-controlled | Version control | CONFIRMED | ADR-0004 |
 | Operator password | `CSFLITE_PASSWORD`, environment | Secret | Environment only. How it is compared is UNSPECIFIED | UNSPECIFIED | design §9, §10 |
 | Django secret key | `CSFLITE_SECRET_KEY`, environment | Secret | Environment only. The app refuses to start without it | CONFIRMED | design §9 |
 | Storage credentials | `CSFLITE_S3_*` settings. Phase 7 (ADR-0011) | Secret | Environment only | CONFIRMED | design §11. Roadmap Phase 7 |

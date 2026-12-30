@@ -3,7 +3,7 @@ doc: standards-gaps
 mode: build
 system: CSFLite
 version: 0.2
-date: 2026-12-29
+date: 2026-12-30
 source: docs/specs/architecture.md v0.1, docs/specs/schema.md v0.2
 stack_ref: docs/specs/architecture.md §3
 ---
@@ -72,7 +72,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 |---|---|---|---|---|---|---|
 | G-17 | SILENT | No behavior is stated for an unreachable database, failing or slow object storage (Phase 7, ADR-0011), or an unhandled exception. No error page rule | — | F-2, F-4 UNSPECIFIED. F-3 n/a until Phase 7 (ADR-0011) | Architect | F-2, F-3, F-4 |
 | G-18 | SILENT | Bad reference data at boot. `csf_lookup.csv` is checked by the test suite only. No source says what the app does if the file is missing or invalid at boot | arch TB-7. design §8 | RESOLVED 2026-12-28. The architect decided: the app refuses to start. The error names the path it tried and the setting `CSFLITE_CSF_LOOKUP`, so the operator can point it to another file. F-9 is now specified | Architect | F-9, INV-10 |
-| G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | F-11 and INV-7 PARTIAL | Architect | INV-7, F-11 |
+| G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | RESOLVED 2026-12-30. The architect decided: Next on the last section saves it, writes no Result and opens the Results screen. With no Result, the screen says the assessment is not finished and links to the first section with a blank (INV-33). The scoring call refuses fewer than 25 answers. A blank is never counted as No. F-11 is now specified | Architect | INV-7, F-11 |
 
 ### Logging, environments, limits
 
@@ -132,6 +132,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by aligning the design | 1 (G-4) |
 | Gaps resolved by the architect 2026-12-28 | 2 (G-18, G-26) |
 | Gaps resolved by the architect 2026-12-29 | 4 (G-1, G-3, G-12, G-22) |
+| Gaps resolved by the architect 2026-12-30 | 1 (G-19) |
 
 ---
 
@@ -146,3 +147,6 @@ These are recorded in the sources already. They are listed here only for the sta
 | 2026-12-29 | One locked assertion removed from `tests/container/smoke.py` `step_4()` (CHK-0017 F-2): `check(not re.search(r"(?i)method=.?post", body), f"section {n} has no POST form")`. The step 4 smoke now expects the Prototype content banner only on the Results screen. The T-36 check in `phase4-web-interface.check.sh`, which refuses a POST form on the section screens, no longer holds against the current code. The check is not changed | Step 6 makes the section screens real forms that post, so a step 4 assertion that they do not post cannot hold | Architect |
 | 2026-12-29 | Step 6 review fixes (CHK-0017 F-3, F-5): `tests/web/test_answer_review_fixes.py` and migration `0003_notes_limit.py` were added after T-44 to T-47 were done. No plan task or check names them. The tests were written first and failed before the code. The full test suite runs them | Same as the CHK-0016 F-6 entry above | Architect |
 | 2026-12-29 | CHK-0018 fixes, all records except one test: INV-36 (the import checks notes in its own view), INV-4 (the `update()` and `bulk_create()` ban gets a mechanism), INV-33 (no new Result for an unchanged walk-through), `schema.md` M-2 `completed_at` note. `tests/web/test_response_writes.py` was added after the step's tasks were done. It was shown to fail on a planted `responses.update()` call before it was kept | Same as the CHK-0016 F-6 entry above | Architect |
+| 2026-12-30 | Step 7 records updated outside the step's tasks (CHK-0019 F-3). `standards.md` install status for every row touched by step 7, and the `schema.md` M-5 banner. This override covers step 7 only | Standards §7 says install status is updated at the end of each step. No step 7 task covers those edits | Architect |
+| 2026-12-30 | Four assertions removed or replaced in `tests/container/smoke.py` `step_4()` (CHK-0019 F-2): the dash placeholders on Results, the two disabled export buttons, and the Prototype content banner in local mode and in public mode. A check that Results says the assessment is not finished replaces the first. The T-37 check, which expects the placeholders, no longer holds against the current code. No check is changed | Step 7 makes the Results screen real, so the old assertions cannot hold | Architect |
+| 2026-12-30 | CHK-0019 fixes, records only: CO-3 and CO-6 allow the shared scoring module, CO-3 says totals are reporting, CO-13 fixes the export column order, F-11 covers all answered with no Result, and the `standards.md` header and dates say step 7 | Fixes from a step review come after the step's tasks are done | Architect |

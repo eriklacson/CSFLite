@@ -377,11 +377,8 @@ def step_4():
         status, _ = get(8000, f"/assessments/{aid}/section/7")
         check(status == 404, "section 7 is a 404")
         status, body = get(8000, f"/assessments/{aid}/results")
-        check(status == 200 and "—" in body and "Gap heatmap" in body, "the Results screen shows placeholders")
-        check(body.count("disabled") >= 2, "both export buttons are disabled")
-        for path in mocked:
-            _, body = get(8000, path)
-            check("Prototype content" in body, f"{path} shows the Prototype content banner")
+        # Since step 7 the Results screen is real. Its export buttons and banner go in step 8.
+        check(status == 200 and "This assessment is not finished." in body, "with no answers, Results is not finished")
         for path in screens:
             _, body = get(8000, path)
             check(not re.search(r"(?i)support\.js|_ds_bundle\.js|react", body), f"{path} loads no prototype script")
@@ -404,8 +401,6 @@ def step_4():
         for path in screens:
             status, _, body = browser.send("GET", path)
             check(status == 200, f"public mode, signed in: {path} opens")
-            if path in mocked:
-                check("Prototype content" in body, f"public mode, signed in: {path} shows the banner")
     finally:
         stop(env)
 
@@ -582,7 +577,91 @@ def step_6():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6}
+def text_of(body):
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", body)).split())
+
+
+def coverage_on(body):
+    found = re.search(r'data-figure="coverage"[^>]*>([^<]*)<', body)
+    return found.group(1) if found else None
+
+
+def answer_all(browser, aid, rows, answers):
+    """Submit every section in order. Returns the last redirect."""
+    functions = list(dict.fromkeys(r["csf_function"] for r in rows))
+    for n, fn in enumerate(functions, 1):
+        data = {r["csf_subcategory_id"]: answers[r["csf_subcategory_id"]] for r in rows if r["csf_function"] == fn}
+        status, headers, _ = browser.send("POST", f"/assessments/{aid}/section/{n}", data, https=False)
+        check(status == 302, f"section {n} saves (status {status})")
+    return header(headers, "Location")
+
+
+def step_7():
+    key = secrets.token_urlsafe(50)
+    rows = lookup_rows()
+    with open(PROJECT_ROOT / "tests" / "fixtures" / "golden" / "governance_checklist.csv", encoding="utf-8") as f:
+        golden = {r["csf_subcategory_id"]: r["response"] for r in csv.DictReader(f)}
+    weight = {r["csf_subcategory_id"]: float(r["weight"]) for r in rows}
+    score = {sid: {"Yes": 1.0, "Partial": 0.5, "No": 0.0}[answer] for sid, answer in golden.items()}
+    expected = f"{int(sum(score[s] * weight[s] for s in golden) / sum(weight.values()) * 100 + 0.5)}%"
+
+    # The same 25 rows with one weight changed, standing in for an edit and a rebuild.
+    target = next(sid for sid in golden if golden[sid] == "No")
+    with open(DATA_DIR / "reweighted.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows({**r, "weight": "20" if r["csf_subcategory_id"] == target else r["weight"]} for r in rows)
+
+    env = {"CSFLITE_SECRET_KEY": key}
+    print("step 7: migrations")
+    r = compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    check("Applying assessments.0004_result" in r.stdout, "migrate creates the result table")
+    stop({})
+
+    print("step 7: local mode, results")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        blank = create_assessment(browser, "Blank Org")
+        last = len({r["csf_function"] for r in rows})
+        data = {r["csf_subcategory_id"]: "Yes" for r in rows if r["csf_function"] == rows[-1]["csf_function"]}
+        browser.send("POST", f"/assessments/{blank}/section/{last}", data, https=False)
+        _, body = get(8000, f"/assessments/{blank}/results")
+        check(
+            "This assessment is not finished." in body and f"/assessments/{blank}/section/1" in body,
+            "with blanks, Results is not finished and links to the first one",
+        )
+
+        old = create_assessment(browser, "Old Org")
+        location = answer_all(browser, old, rows, golden)
+        check(location == f"/assessments/{old}/results", "finishing opens Results")
+        _, old_body = get(8000, f"/assessments/{old}/results")
+        check(coverage_on(old_body) == expected, f"coverage is {expected}")
+        text = text_of(old_body)
+        check("High — control absent" in text and "Coverage by group" in text, "severity counts and groups show")
+        check(old_body.count("data-group=") == last, f"there are {last} CSF groups")
+        check(old_body.count("data-cell=") == len(rows), f"the heatmap has {len(rows)} cells")
+        _, body = get(8000, "/")
+        check("Completed" in body, "the list shows the assessment as completed")
+    finally:
+        stop(env)
+
+    print("step 7: a changed weight")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_CSF_LOOKUP": "/data/reweighted.csv"}
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        _, body = get(8000, f"/assessments/{old}/results")
+        check(coverage_on(body) == expected, "after a restart with a new weight, the old result is unchanged")
+        new = create_assessment(browser, "New Org")
+        answer_all(browser, new, rows, golden)
+        _, body = get(8000, f"/assessments/{new}/results")
+        check(coverage_on(body) not in (None, expected), f"a new assessment uses the new weight ({coverage_on(body)})")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7}
 
 
 def prepare_data_dir(root):

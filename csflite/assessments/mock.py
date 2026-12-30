@@ -5,8 +5,5 @@ It holds no reference data: every subcategory, question and weight comes from `c
 The mock computes no score (CO-3).
 """
 
-# The placeholder shown for every figure on the Results screen. Removed by T-54.
-MOCK_RESULTS = "—"
-
 # The two export buttons are disabled. Removed by T-58.
 MOCK_EXPORTS = True

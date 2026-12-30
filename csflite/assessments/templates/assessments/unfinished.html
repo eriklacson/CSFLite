@@ -1,0 +1,14 @@
+{% extends "assessments/base.html" %}
+{% block title %}Results · CSFLite{% endblock %}
+{% block content %}
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent);margin-bottom:8px">Coverage result</div>
+<h2 style="font-size:44px;line-height:1;margin:0 0 22px">{{ org_label }}</h2>
+<p style="font-size:16px;margin:0 0 8px"><strong>This assessment is not finished.</strong></p>
+{% if blanks %}
+<p style="font-size:14px;opacity:.7;margin:0 0 26px">{{ blanks }} of {{ question_count }} questions are not answered. There is no score until all are.</p>
+<a class="btn btn-primary" href="/assessments/{{ assessment_id }}/section/{{ section_number }}">Go to the first blank question</a>
+{% else %}
+<p style="font-size:14px;opacity:.7;margin:0 0 26px">All questions are answered. Press Next on the last section to see the result.</p>
+<a class="btn btn-primary" href="/assessments/{{ assessment_id }}/section/{{ section_number }}">Go to the last section</a>
+{% endif %}
+{% endblock %}

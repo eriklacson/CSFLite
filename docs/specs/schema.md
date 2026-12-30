@@ -4,13 +4,13 @@ mode: build
 system: CSFLite
 tenant_field: organization_id (MT release only, G-1)
 version: 0.2
-date: 2026-12-29
+date: 2026-12-30
 source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
 ---
 
 # Data model — CSFLite
 
-> **Mode.** `build` = models to be built. M-2 Assessment is built (Phase 4 step 5). M-3 Response is built (step 6). The rest is not built yet.
+> **Mode.** `build` = models to be built. M-2 Assessment is built (Phase 4 step 5). M-3 Response is built (step 6). M-5 Result is built (step 7). The rest is not built yet.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` · `UNVERIFIED`
 > **Tenant field.** `organization_id`, from the MT release. A tenant is one assessed organization. Phase 4 has none (G-1).
 > **Phases.** `MVP` models ship with the single-tenant Phase 4 web app. `MT` models ship with the hosted multi-tenant release.

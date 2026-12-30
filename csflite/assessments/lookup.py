@@ -127,6 +127,11 @@ def load_at_startup():
     _loaded = load(settings.CSFLITE_CSF_LOOKUP)
 
 
+def lookup_digest():
+    """The SHA-256 of the file loaded at boot. Each Result stores it (INV-8)."""
+    return get_lookup().digest
+
+
 def get_lookup():
     """The reference data loaded at startup."""
     if _loaded is None:

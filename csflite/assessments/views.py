@@ -331,7 +331,7 @@ def export(request, assessment_id, artifact):
     rows = [{column: row[column] for column in columns} for row in getattr(result, field)]
     # CO-13: write_to_csv() writes to a path, so write a temporary file and send its bytes (design §8, F-10).
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / artifact
+        path = Path(folder) / "export.csv"  # a fixed name, so no request text reaches a file path
         write_to_csv(rows, path)
         content = path.read_bytes()
     return FileResponse(

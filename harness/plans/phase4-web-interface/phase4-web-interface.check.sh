@@ -30,6 +30,7 @@ DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside
     "docs/specs/adr/ADR-0013-phase4-build-decisions.md": {"T-1"},
     "docs/specs/adr/README.md": {"T-1"},
     "docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md": {"T-1"},  # amendment 1
+    "docs/specs/adr/ADR-0015-phase4-plan-amendment-2.md": {"T-1"},  # amendment 2
     "docs/development_roadmap.md": {"T-18"},
     "docs/specs/csflite-spec-brief.md": {"T-85"},
     "docs/GETTING_STARTED.md": {"T-86"},
@@ -139,7 +140,7 @@ def tests_fail(*files):
 
 def tests_pass(*files):
     for f in files:
-        if not Path(f).is_file():
+        if not Path(f).exists():
             fail(f"{f} not found")
     r = poetry("pytest", "-p", "no:cacheprovider", *files)
     if r.returncode != 0:

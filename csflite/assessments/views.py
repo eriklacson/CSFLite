@@ -1,29 +1,31 @@
 """Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen, the section
-screens, which save answers and notes, and the results screen, which shows the saved Result. Only its export
-buttons are still mocked (plan "The mock pieces")."""
+screens, which save answers and notes, the results screen, which shows the saved Result, and its two CSV exports."""
 
+import io
 import logging
+import tempfile
 import time
 from datetime import timedelta
+from pathlib import Path
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.middleware.csrf import rotate_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods, require_safe
 
-from csflite.assessments import mock
 from csflite.assessments.forms import ANSWERS, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
 from csflite.assessments.models import Assessment, Response
 from csflite.assessments.scoring import Unfinished, score
 from tools import report_helpers
+from tools.global_helpers import write_to_csv
 
 logger = logging.getLogger("csflite.login")
 
@@ -128,9 +130,8 @@ def _sections():
     return sections
 
 
-def _context(stage_label, assessment=None, mocked=False, **extra):
+def _context(stage_label, assessment=None, **extra):
     return {
-        "mock": mocked,
         "org_label": assessment.label if assessment else "",
         "assessment_id": assessment.id if assessment else None,
         "stage_label": stage_label,
@@ -294,5 +295,45 @@ def results(request, assessment_id):
         section_number, blanks = _first_unanswered(assessment)
         context = _context("Not finished", assessment, section_number=section_number, blanks=blanks)
         return render(request, "assessments/unfinished.html", context)
-    context = _context("Complete", assessment, mocked=True, exports_disabled=mock.MOCK_EXPORTS, report=_report(result))
+    context = _context("Complete", assessment, report=_report(result))
     return render(request, "assessments/results.html", context)
+
+
+# The two export files: the Result field each is written from, and its columns (spec brief §3).
+# The order is fixed here because a database may not keep the key order of stored JSON (CO-13).
+EXPORTS = {
+    "governance_assessment.csv": (
+        "assessment_json",
+        (
+            "csf_subcategory_id",
+            "csf_subcategory_name",
+            "response",
+            "score",
+            "weight",
+            "recommendation",
+            "assessment_score",
+            "gap_score",
+        ),
+    ),
+    "governance_heatmap.csv": ("heatmap_json", ("csf_subcategory_id", "name", "response", "severity", "gap_score")),
+}
+
+
+@require_safe
+def export(request, assessment_id, artifact):
+    """One CSV of the newest saved Result (INV-33), so an export never re-scores (INV-8). 404 with no Result."""
+    if artifact not in EXPORTS:
+        raise Http404
+    result = get_object_or_404(Assessment, pk=assessment_id).results.first()
+    if result is None:
+        raise Http404
+    field, columns = EXPORTS[artifact]
+    rows = [{column: row[column] for column in columns} for row in getattr(result, field)]
+    # CO-13: write_to_csv() writes to a path, so write a temporary file and send its bytes (design §8, F-10).
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "export.csv"  # a fixed name, so no request text reaches a file path
+        write_to_csv(rows, path)
+        content = path.read_bytes()
+    return FileResponse(
+        io.BytesIO(content), as_attachment=True, filename=artifact, content_type="text/csv; charset=utf-8"
+    )

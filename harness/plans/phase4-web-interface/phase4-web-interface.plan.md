@@ -69,6 +69,11 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 - T-18's check no longer crashes. A loop variable named `row` replaced the `row()` helper, so the G-15 check crashed on any input. The variable is now `tool_row`.
 - ADR-0014 joins the list of files this plan changes outside code.
 
+**Amendment 2 (architect, 2026-12-30, ADR-0015).** A one-time amendment, made by hand. It changes one check and no task's scope. Every task status carries over unchanged.
+
+- T-60's check can now pass. The test helper refused a folder, and T-60 asks it to run `tests/web`. The helper now accepts a folder.
+- ADR-0015 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
@@ -292,11 +297,11 @@ Container tasks call `tests/container/smoke.py <step>`. It starts the container 
 | T-54 | 7 | Results screen shows the saved Result, never re-scored. Start over link. Delete `MOCK_RESULTS` | `test_results_page.py` passes. `MOCK_RESULTS` is gone; `MOCK_EXPORTS` remains | T-53 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-54` | 5 | done |
 | T-55 | 7 | Reweighting: a past Result does not change when the lookup changes | `test_reweighting.py` passes (SC-4) | T-54 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-55` | 5 | done |
 | T-56 | 7 | Extend `smoke.py` with the step 7 demo | `smoke.py 7` exits 0 | T-55 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-56` | 5 | done |
-| T-57 | 8 | Failing tests: `tests/web/test_exports.py` (file names, columns, no notes or evidence columns, both export routes each refuses a request with no session in public mode (INV-17)); `tests/web/test_web_golden_pipeline.py` (golden answers entered through the web form give byte-identical exports) | The tests exist and fail | T-56 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-57` | 3 | todo |
-| T-58 | 8 | CSV export route: the saved Result through `write_to_csv()` to a temporary file, streamed back with the exact file names. Delete `MOCK_EXPORTS` | `test_exports.py` passes (CO-9, CO-13). `MOCK_EXPORTS` is gone | T-57 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-58` | 5 | todo |
-| T-59 | 8 | Parity gate | `tests/web/test_web_golden_pipeline.py` passes (SC-2, INV-9) | T-58 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-59` | 5 | todo |
-| T-60 | 8 | Delete `mock.py` and the banner | No file in `csflite/` names `mock` or `Prototype content`. The web tests pass | T-59 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-60` | 3 | todo |
-| T-61 | 8 | Extend `smoke.py` with the step 8 demo: golden answers in the container, both files downloaded and diffed against the fixtures | `smoke.py 8` exits 0 | T-60 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-61` | 5 | todo |
+| T-57 | 8 | Failing tests: `tests/web/test_exports.py` (file names, columns, no notes or evidence columns, both export routes each refuses a request with no session in public mode (INV-17)); `tests/web/test_web_golden_pipeline.py` (golden answers entered through the web form give byte-identical exports) | The tests exist and fail | T-56 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-57` | 3 | done |
+| T-58 | 8 | CSV export route: the saved Result through `write_to_csv()` to a temporary file, streamed back with the exact file names. Delete `MOCK_EXPORTS` | `test_exports.py` passes (CO-9, CO-13). `MOCK_EXPORTS` is gone | T-57 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-58` | 5 | done |
+| T-59 | 8 | Parity gate | `tests/web/test_web_golden_pipeline.py` passes (SC-2, INV-9) | T-58 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-59` | 5 | done |
+| T-60 | 8 | Delete `mock.py` and the banner | No file in `csflite/` names `mock` or `Prototype content`. The web tests pass | T-59 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-60` | 3 | done |
+| T-61 | 8 | Extend `smoke.py` with the step 8 demo: golden answers in the container, both files downloaded and diffed against the fixtures | `smoke.py 8` exits 0 | T-60 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-61` | 5 | done |
 | T-62 | 9 | Record decisions: G-2, G-11 and OI-6 | Each named item is recorded and marked RESOLVED. No other `docs/` file changed | T-61 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-62` | 3 | todo |
 | T-63 | 9 | Failing tests: `tests/web/test_evidence_storage.py`; `tests/web/test_evidence_upload.py` (upload refuses a request with no session in public mode (INV-17), a canary original filename never appears in captured logs); `tests/web/test_evidence_download.py` (download refuses a request with no session in public mode (INV-17)); `tests/web/test_evidence_remove.py` (remove refuses a request with no session in public mode (INV-17)); `tests/web/test_evidence_parity.py` | The tests exist and fail | T-62 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-63` | 3 | todo |
 | T-64 | 9 | Evidence model and migration. Storage under `CSFLITE_MEDIA_ROOT` as `<assessment id>/<random name>.<ext>`, per G-2. Original name in the database only | `test_evidence_storage.py` passes (INV-12, INV-21). No missing migrations | T-63 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-64` | 5 | todo |

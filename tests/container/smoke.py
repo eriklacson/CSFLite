@@ -661,7 +661,61 @@ def step_7():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7}
+def step_8():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    rows = lookup_rows()
+    fixtures = PROJECT_ROOT / "tests" / "fixtures" / "golden"
+    with open(fixtures / "governance_checklist.csv", encoding="utf-8") as f:
+        golden = {r["csf_subcategory_id"]: r["response"] for r in csv.DictReader(f)}
+    names = ["governance_assessment.csv", "governance_heatmap.csv"]
+    env = {"CSFLITE_SECRET_KEY": key}
+
+    def diff_exports(browser, aid, https):
+        for name in names:
+            status, headers, body = browser.send("GET", f"/assessments/{aid}/export/{name}", https=https)
+            check(
+                status == 200 and header(headers, "Content-Disposition") == f'attachment; filename="{name}"',
+                f"{name} downloads under its own name",
+            )
+            check(body.encode("utf-8") == (fixtures / name).read_bytes(), f"{name} is the same as the fixture")
+
+    print("step 8: migrations")
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
+
+    print("step 8: local mode, exports")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        aid = create_assessment(browser, "Golden Org")
+        status, _, _ = browser.send("GET", f"/assessments/{aid}/export/{names[0]}", https=False)
+        check(status == 404, "an unfinished assessment has nothing to export")
+        answer_all(browser, aid, rows, golden)
+        _, body = get(8000, f"/assessments/{aid}/results")
+        for name in names:
+            check(f'href="/assessments/{aid}/export/{name}"' in body, f"Results links to {name}")
+        check("Prototype content" not in body, "the Prototype content banner is gone")
+        diff_exports(browser, aid, https=False)
+    finally:
+        stop(env)
+
+    print("step 8: public mode")
+    env = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        for name in names:
+            status, headers, _ = browser.send("GET", f"/assessments/{aid}/export/{name}")
+            check(status == 302 and header(headers, "Location") == "/login", f"public mode: {name} needs the login")
+        browser.send("GET", "/login")
+        browser.send("POST", "/login", {"password": password})
+        diff_exports(browser, aid, https=True)
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7, "8": step_8}
 
 
 def prepare_data_dir(root):

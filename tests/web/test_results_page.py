@@ -248,12 +248,11 @@ def test_heatmap_is_sorted_by_gap_then_id(client, mixed):
 
 
 @pytest.mark.usefixtures("local_mode")
-def test_start_over_and_the_disabled_exports(client, mixed):
+def test_start_over_and_no_placeholders(client, mixed):
     a, _, _ = mixed
     body = _page(client, a)
 
     assert 'href="/assessments/new"' in body
-    assert len(re.findall(r"<button[^>]*disabled[^>]*>Export", body)) == 2
     assert "—</span>" not in body
     assert "Nothing you enter is saved" not in body
 

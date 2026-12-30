@@ -8,12 +8,13 @@
 <p style="font-size:12px;opacity:.6;margin:0 0 18px">CSFLite is running.</p>
 {% if assessments %}
 <table class="table" style="width:100%">
-  <thead><tr><th>Organization</th><th>Status</th><th>Started (UTC)</th></tr></thead>
+  <thead><tr><th>Organization</th><th>Status</th><th>Progress</th><th>Started (UTC)</th></tr></thead>
   <tbody>
     {% for a in assessments %}
     <tr>
       <td><a href="/assessments/{{ a.id }}/section/1">{{ a.label }}</a></td>
       <td>{{ a.get_status_display }}</td>
+      <td>{{ a.answered }} of {{ question_count }} answered</td>
       <td>{{ a.created_at|date:"Y-m-d H:i" }}</td>
     </tr>
     {% endfor %}

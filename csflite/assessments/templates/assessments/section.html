@@ -3,10 +3,10 @@
 {% block content %}
 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">
   <span style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-accent)">Core 25 — Section {{ section.number }} of {{ sections|length }}</span>
-  <span style="font-size:12px;opacity:.6">0 of {{ question_count }} answered</span>
+  <span style="font-size:12px;opacity:.6">{{ answered }} of {{ question_count }} answered</span>
 </div>
 <div style="height:3px;background:var(--color-accent-200)">
-  <div style="height:100%;background:var(--color-accent-800);width:0%;display:block"></div>
+  <div style="height:100%;background:var(--color-accent-800);width:{{ percent }}%;display:block"></div>
 </div>
 <nav aria-label="Sections" style="display:flex;gap:6px;margin-top:10px">
   {% for s in sections %}
@@ -17,8 +17,13 @@
 <h2 style="font-size:40px;line-height:1.05;margin:26px 0 6px">{{ section.function }}</h2>
 <p style="margin:0 0 34px;font-size:14px;opacity:.7;max-width:62ch">Answer for the control as it exists today. Partial means the control exists but is undocumented, inconsistent, or covers only part of the environment.</p>
 
+<form method="post" action="/assessments/{{ assessment_id }}/section/{{ section.number }}">
+{% csrf_token %}
+{% if blocked %}
+<p role="alert" style="margin:0 0 22px;font-size:14px;color:var(--color-accent-800)"><strong>Fix the marked questions before you go on.</strong> Your other answers are kept below.</p>
+{% endif %}
 <div style="display:flex;flex-direction:column;gap:26px">
-  {% for q in section.rows %}
+  {% for item in questions %}{% with q=item.row %}
   <div class="blueprint" style="padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start">
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
     <div style="display:flex;flex-direction:column;gap:9px;min-width:0">
@@ -28,20 +33,25 @@
       </div>
       <div style="font-size:16px;line-height:1.45;text-wrap:pretty">{{ q.question }}</div>
       <div style="font-size:12px;line-height:1.5;opacity:.6;border-left:1px solid var(--color-divider);padding-left:12px;margin-top:2px"><span style="letter-spacing:.1em;text-transform:uppercase;font-size:10px">Evidence</span> — {{ q.evidence }}</div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-top:4px">Notes
+        <textarea name="{{ item.notes_name }}" rows="2" style="font:inherit;font-size:13px;letter-spacing:normal;text-transform:none;padding:8px;border:1px solid var(--color-divider);background:transparent;color:inherit">{{ item.notes }}</textarea>
+      </label>
+      {% if item.notes_error %}<span role="alert" style="font-size:12px;color:var(--color-accent-800)">{{ item.notes_error }}</span>{% endif %}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
       <div class="seg">
         {% for opt in options %}
         <label class="seg-opt" style="min-width:62px;justify-content:center;font-family:var(--font-heading);font-size:14px">
-          <input type="radio" name="{{ q.csf_subcategory_id }}" value="{{ opt }}">
+          <input type="radio" name="{{ q.csf_subcategory_id }}" value="{{ opt }}"{% if item.answer == opt %} checked{% endif %}>
           {{ opt }}
         </label>
         {% endfor %}
       </div>
+      {% if item.error %}<span role="alert" style="font-size:12px;color:var(--color-accent-800)">{{ item.error }}</span>{% endif %}
       <span style="font-size:11px;opacity:.45">weight {{ q.weight }}</span>
     </div>
   </div>
-  {% endfor %}
+  {% endwith %}{% endfor %}
 </div>
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:38px;padding-top:20px;border-top:1px solid var(--color-divider)">
@@ -51,18 +61,19 @@
   <a class="btn btn-secondary" href="/assessments/{{ assessment_id }}/section/{{ section.number|add:"-1" }}">Previous</a>
   {% endif %}
   <div style="display:flex;align-items:center;gap:16px">
-    <span style="font-size:12px;opacity:.6">0/{{ section.rows|length }} on this screen{% if inert %} · answers are not saved{% endif %}</span>
+    <span style="font-size:12px;opacity:.6">{{ on_screen }}/{{ section.rows|length }} on this screen</span>
     {% if section.number == sections|length %}
-    <a class="btn btn-primary blueprint" href="/assessments/{{ assessment_id }}/results" style="padding:10px 24px">
+    <button type="submit" class="btn btn-primary blueprint" style="padding:10px 24px">
       <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
       View results
-    </a>
+    </button>
     {% else %}
-    <a class="btn btn-primary blueprint" href="/assessments/{{ assessment_id }}/section/{{ section.number|add:"1" }}" style="padding:10px 24px">
+    <button type="submit" class="btn btn-primary blueprint" style="padding:10px 24px">
       <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
       Next section
-    </a>
+    </button>
     {% endif %}
   </div>
 </div>
+</form>
 {% endblock %}

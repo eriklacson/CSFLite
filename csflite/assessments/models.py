@@ -78,3 +78,47 @@ class Response(models.Model):
 
     def __str__(self):
         return str(self.id)
+
+
+class ImmutableResult(Exception):
+    """A saved Result was about to be changed (INV-8)."""
+
+
+class ResultQuerySet(models.QuerySet):
+    """The bulk routes skip `save()`, so they are refused here (INV-8). Deleting still works (INV-22)."""
+
+    def update(self, **kwargs):
+        raise ImmutableResult("A Result cannot be updated.")
+
+    def bulk_update(self, *args, **kwargs):
+        raise ImmutableResult("A Result cannot be updated.")
+
+    def bulk_create(self, objs, *args, **kwargs):
+        if kwargs.get("update_conflicts"):
+            raise ImmutableResult("A Result cannot be updated.")
+        return super().bulk_create(objs, *args, **kwargs)
+
+
+class Result(models.Model):
+    """An immutable scored snapshot of an assessment (schema M-5). An assessment can have many (G-3)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)  # INV-21
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="results")  # INV-22
+    assessment_json = models.JSONField()  # the rows of governance_assessment.csv, in order. Never logged
+    heatmap_json = models.JSONField()  # the rows of governance_heatmap.csv, in order. Never logged
+    lookup_digest = models.CharField(max_length=64)  # INV-8
+    generated_at = models.DateTimeField(auto_now_add=True)
+
+    objects = ResultQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-generated_at"]  # the first is the current one
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ImmutableResult("A Result cannot be updated.")
+        kwargs["force_insert"] = True  # an existing key fails instead of overwriting that row
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return str(self.id)

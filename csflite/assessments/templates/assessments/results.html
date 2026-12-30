@@ -8,8 +8,8 @@
       <h2 style="font-size:44px;line-height:1;margin:0">{{ org_label }}</h2>
     </div>
     <div style="display:flex;gap:10px">
-      <button type="button" class="btn btn-secondary"{% if exports_disabled %} disabled{% endif %}>Export governance_assessment.csv</button>
-      <button type="button" class="btn btn-secondary"{% if exports_disabled %} disabled{% endif %}>Export governance_heatmap.csv</button>
+      <a class="btn btn-secondary" href="/assessments/{{ assessment_id }}/export/governance_assessment.csv">Export governance_assessment.csv</a>
+      <a class="btn btn-secondary" href="/assessments/{{ assessment_id }}/export/governance_heatmap.csv">Export governance_heatmap.csv</a>
       <a class="btn btn-ghost" href="/assessments/new">Start over</a>
     </div>
   </div>

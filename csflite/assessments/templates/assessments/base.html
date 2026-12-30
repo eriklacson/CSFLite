@@ -30,11 +30,6 @@
       {% endif %}
     </div>
   </header>
-  {% if mock %}
-  <div role="note" style="background:var(--color-accent-100);border-bottom:1px solid var(--color-accent);padding:8px 40px;font-size:12px;letter-spacing:.06em">
-    <strong>Prototype content</strong> — the export buttons on this screen do not work yet.
-  </div>
-  {% endif %}
   {% block main %}
   <main style="flex:1;max-width:940px;width:100%;margin:0 auto;padding:34px 40px 96px;box-sizing:border-box">
     {% block content %}{% endblock %}

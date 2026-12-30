@@ -3,7 +3,7 @@ doc: standards-gaps
 mode: build
 system: CSFLite
 version: 0.2
-date: 2026-12-29
+date: 2026-12-30
 source: docs/specs/architecture.md v0.1, docs/specs/schema.md v0.2
 stack_ref: docs/specs/architecture.md §3
 ---
@@ -147,3 +147,6 @@ These are recorded in the sources already. They are listed here only for the sta
 | 2026-12-29 | One locked assertion removed from `tests/container/smoke.py` `step_4()` (CHK-0017 F-2): `check(not re.search(r"(?i)method=.?post", body), f"section {n} has no POST form")`. The step 4 smoke now expects the Prototype content banner only on the Results screen. The T-36 check in `phase4-web-interface.check.sh`, which refuses a POST form on the section screens, no longer holds against the current code. The check is not changed | Step 6 makes the section screens real forms that post, so a step 4 assertion that they do not post cannot hold | Architect |
 | 2026-12-29 | Step 6 review fixes (CHK-0017 F-3, F-5): `tests/web/test_answer_review_fixes.py` and migration `0003_notes_limit.py` were added after T-44 to T-47 were done. No plan task or check names them. The tests were written first and failed before the code. The full test suite runs them | Same as the CHK-0016 F-6 entry above | Architect |
 | 2026-12-29 | CHK-0018 fixes, all records except one test: INV-36 (the import checks notes in its own view), INV-4 (the `update()` and `bulk_create()` ban gets a mechanism), INV-33 (no new Result for an unchanged walk-through), `schema.md` M-2 `completed_at` note. `tests/web/test_response_writes.py` was added after the step's tasks were done. It was shown to fail on a planted `responses.update()` call before it was kept | Same as the CHK-0016 F-6 entry above | Architect |
+| 2026-12-30 | Step 7 records updated outside the step's tasks (CHK-0019 F-3). `standards.md` install status for every row touched by step 7, and the `schema.md` M-5 banner. This override covers step 7 only | Standards §7 says install status is updated at the end of each step. No step 7 task covers those edits | Architect |
+| 2026-12-30 | Four assertions removed or replaced in `tests/container/smoke.py` `step_4()` (CHK-0019 F-2): the dash placeholders on Results, the two disabled export buttons, and the Prototype content banner in local mode and in public mode. A check that Results says the assessment is not finished replaces the first. The T-37 check, which expects the placeholders, no longer holds against the current code. No check is changed | Step 7 makes the Results screen real, so the old assertions cannot hold | Architect |
+| 2026-12-30 | CHK-0019 fixes, records only: CO-3 and CO-6 allow the shared scoring module, CO-3 says totals are reporting, CO-13 fixes the export column order, F-11 covers all answered with no Result, and the `standards.md` header and dates say step 7 | Fixes from a step review come after the step's tasks are done | Architect |

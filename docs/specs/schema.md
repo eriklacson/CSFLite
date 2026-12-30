@@ -4,7 +4,7 @@ mode: build
 system: CSFLite
 tenant_field: organization_id (MT release only, G-1)
 version: 0.2
-date: 2026-12-29
+date: 2026-12-30
 source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009-tenant-ready-data-model.md
 ---
 

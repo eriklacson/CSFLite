@@ -72,7 +72,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 |---|---|---|---|---|---|---|
 | G-17 | SILENT | No behavior is stated for an unreachable database, failing or slow object storage (Phase 7, ADR-0011), or an unhandled exception. No error page rule | — | F-2, F-4 UNSPECIFIED. F-3 n/a until Phase 7 (ADR-0011) | Architect | F-2, F-3, F-4 |
 | G-18 | SILENT | Bad reference data at boot. `csf_lookup.csv` is checked by the test suite only. No source says what the app does if the file is missing or invalid at boot | arch TB-7. design §8 | RESOLVED 2026-12-28. The architect decided: the app refuses to start. The error names the path it tried and the setting `CSFLITE_CSF_LOOKUP`, so the operator can point it to another file. F-9 is now specified | Architect | F-9, INV-10 |
-| G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | F-11 and INV-7 PARTIAL | Architect | INV-7, F-11 |
+| G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | RESOLVED 2026-12-30. The architect decided: Next on the last section saves it, writes no Result and opens the Results screen. With no Result, the screen says the assessment is not finished and links to the first section with a blank (INV-33). The scoring call refuses fewer than 25 answers. A blank is never counted as No. F-11 is now specified | Architect | INV-7, F-11 |
 
 ### Logging, environments, limits
 
@@ -132,6 +132,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by aligning the design | 1 (G-4) |
 | Gaps resolved by the architect 2026-12-28 | 2 (G-18, G-26) |
 | Gaps resolved by the architect 2026-12-29 | 4 (G-1, G-3, G-12, G-22) |
+| Gaps resolved by the architect 2026-12-30 | 1 (G-19) |
 
 ---
 

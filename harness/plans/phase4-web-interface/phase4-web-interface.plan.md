@@ -69,6 +69,11 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 - T-18's check no longer crashes. A loop variable named `row` replaced the `row()` helper, so the G-15 check crashed on any input. The variable is now `tool_row`.
 - ADR-0014 joins the list of files this plan changes outside code.
 
+**Amendment 2 (architect, 2026-12-30, ADR-0015).** A one-time amendment, made by hand. It changes one check and no task's scope. Every task status carries over unchanged.
+
+- T-60's check can now pass. The test helper refused a folder, and T-60 asks it to run `tests/web`. The helper now accepts a folder.
+- ADR-0015 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.

@@ -1,5 +1,6 @@
 """Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen, the section
-screens, which save answers and notes, and the results screen (still mocked, plan "The mock pieces")."""
+screens, which save answers and notes, and the results screen, which shows the saved Result. Only its export
+buttons are still mocked (plan "The mock pieces")."""
 
 import logging
 import time
@@ -21,6 +22,8 @@ from csflite.assessments.forms import ANSWERS, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
 from csflite.assessments.models import Assessment, Response
+from csflite.assessments.scoring import Unfinished, score
+from tools import report_helpers
 
 logger = logging.getLogger("csflite.login")
 
@@ -97,10 +100,21 @@ def logout(request):
 
 # --- The questionnaire screens. Questions come from csf_lookup.csv (CO-7) --------------------------------
 
+# level, label, swatch, heatmap cell style. A covered control is `none` (design §16).
 SEVERITIES = (
-    ("High — control absent", "background:var(--color-accent-800)"),
-    ("Medium — partial coverage", "background:var(--color-accent-200)"),
-    ("Low — covered", "border:1px solid var(--color-divider)"),
+    (
+        "high",
+        "High — control absent",
+        "background:var(--color-accent-800)",
+        "background:var(--color-accent-800);color:var(--color-bg);border:1px solid transparent",
+    ),
+    (
+        "medium",
+        "Medium — partial coverage",
+        "background:var(--color-accent-200)",
+        "background:var(--color-accent-200);color:var(--color-accent-900);border:1px solid transparent",
+    ),
+    ("none", "None — covered", "border:1px solid var(--color-divider)", "border:1px solid var(--color-divider)"),
 )
 
 
@@ -156,7 +170,7 @@ def section(request, assessment_id, n):
     if request.method == "POST":
         form = SectionForm(rows, request.POST)
         if form.is_valid():
-            _save(assessment, form.answers())
+            _save(assessment, form.answers(), finishing=n == len(sections))
             if n == len(sections):
                 return redirect("results", assessment_id=assessment.id)
             return redirect("section", assessment_id=assessment.id, n=n + 1)
@@ -195,12 +209,12 @@ def section(request, assessment_id, n):
 
 
 @transaction.atomic
-def _save(assessment, answers):
+def _save(assessment, answers, finishing=False):
     """Write the section's answers and notes, then set the status (INV-33).
 
     Only a changed answer or note is written. The first saved answer sets `in_progress`. A changed answer or note
-    on a completed assessment reopens it and clears `completed_at` (CHK-0017 F-3). Completion and its Result are
-    written in step 7.
+    on a completed assessment reopens it and clears `completed_at` (CHK-0017 F-3). `finishing` is Next on the
+    last section.
     """
     saved = {r.csf_subcategory_id: r for r in assessment.responses.filter(csf_subcategory_id__in=list(answers))}
     changed = False
@@ -215,18 +229,70 @@ def _save(assessment, answers):
         assessment.status = Assessment.Status.IN_PROGRESS
         assessment.completed_at = None
         assessment.save(update_fields=["status", "completed_at"])
+    if finishing:
+        _complete(assessment)
+
+
+def _complete(assessment):
+    """Score and complete, once per change (INV-33). With a blank left anywhere, nothing happens (G-19, F-11).
+
+    A completed assessment with nothing changed is still `completed` here, so no new Result is written.
+    """
+    if assessment.status == Assessment.Status.COMPLETED:
+        return
+    try:
+        score(assessment)
+    except Unfinished:
+        return
+    assessment.status = Assessment.Status.COMPLETED
+    assessment.completed_at = timezone.now()
+    assessment.save(update_fields=["status", "completed_at"])
+
+
+def _percent(value):
+    """A whole percent, halves rounded up, as the prototype shows it."""
+    return int(value + 0.5)
+
+
+def _first_unanswered(assessment):
+    """The first section with a blank and the number of blanks. The last section and 0 if there is none."""
+    answered = set(assessment.responses.exclude(response=None).values_list("csf_subcategory_id", flat=True))
+    sections = _sections()
+    blank = [(s["number"], r) for s in sections for r in s["rows"] if r["csf_subcategory_id"] not in answered]
+    return (blank[0][0] if blank else len(sections)), len(blank)
+
+
+def _report(result):
+    """The figures for one saved Result. It reads only what was saved, so the screen never re-scores (INV-8)."""
+    names = {level: (label, swatch, cell) for level, label, swatch, cell in SEVERITIES}
+    total = report_helpers.coverage(result.assessment_json)
+    counts = report_helpers.severity_counts(result.heatmap_json)
+    return {
+        "coverage": _percent(total["percent"]),
+        "earned": f"{total['earned']:.2f}",
+        "total": f"{total['total']:.2f}",
+        "item_count": len(result.assessment_json),
+        "severities": [
+            {"level": level, "label": label, "swatch": swatch, "count": counts[level]}
+            for level, (label, swatch, _) in names.items()
+        ],
+        "groups": [
+            {"name": g["group"], "percent": _percent(g["percent"])}
+            for g in report_helpers.coverage_by_group(result.assessment_json)
+        ],
+        # Already sorted by gap, largest first, then by ID.
+        "cells": [{**row, "style": names[row["severity"]][2]} for row in result.heatmap_json],
+    }
 
 
 @require_safe
 def results(request, assessment_id):
+    """The newest saved Result, or, with none, where to go to finish (INV-33, F-11)."""
     assessment = get_object_or_404(Assessment, pk=assessment_id)
-    context = _context(
-        "Complete",
-        assessment,
-        mocked=True,
-        placeholder=mock.MOCK_RESULTS,
-        exports_disabled=mock.MOCK_EXPORTS,
-        severities=SEVERITIES,
-        rows=get_lookup().rows,
-    )
+    result = assessment.results.first()
+    if result is None:
+        section_number, blanks = _first_unanswered(assessment)
+        context = _context("Not finished", assessment, section_number=section_number, blanks=blanks)
+        return render(request, "assessments/unfinished.html", context)
+    context = _context("Complete", assessment, mocked=True, exports_disabled=mock.MOCK_EXPORTS, report=_report(result))
     return render(request, "assessments/results.html", context)

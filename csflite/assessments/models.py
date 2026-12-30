@@ -93,10 +93,9 @@ class ResultQuerySet(models.QuerySet):
     def bulk_update(self, *args, **kwargs):
         raise ImmutableResult("A Result cannot be updated.")
 
-    def bulk_create(self, objs, *args, **kwargs):
-        if kwargs.get("update_conflicts"):
-            raise ImmutableResult("A Result cannot be updated.")
-        return super().bulk_create(objs, *args, **kwargs)
+    def bulk_create(self, *args, **kwargs):
+        # With `update_conflicts` this overwrites rows. Nothing needs to create Results in bulk.
+        raise ImmutableResult("Results are created one at a time.")
 
 
 class Result(models.Model):

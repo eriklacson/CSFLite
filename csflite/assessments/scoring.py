@@ -13,6 +13,31 @@ class Unfinished(Exception):
     """Fewer than 25 answers, so there is nothing to score (INV-7, G-19, F-11)."""
 
 
+def _weights():
+    # The CLI reads the weight from the CSV as a number. The loaded lookup holds text.
+    return [
+        {
+            "csf_subcategory_id": row["csf_subcategory_id"],
+            "weight": float(row["weight"]),
+            "recommendation": row["recommendation"],
+        }
+        for row in get_lookup().rows
+    ]
+
+
+def check_known(rows):
+    """Put imported rows to the scoring guard, which raises ValueError for an unknown subcategory (INV-2, CO-5).
+
+    Nothing is kept. Rows with a wrong response are left out: intake has already named them.
+    """
+    checklist = [
+        {key: row[key] for key in ("csf_subcategory_id", "csf_subcategory_name", "response")}
+        for row in rows
+        if row["response"] in ("Yes", "Partial", "No")
+    ]
+    assess_helpers.generate_governance_assessement(checklist, _weights())
+
+
 def score(assessment):
     """Score the saved answers and write one Result. Raises Unfinished, writing nothing, if any is missing."""
     lookup = get_lookup().rows
@@ -30,16 +55,7 @@ def score(assessment):
         }
         for row in sorted(lookup, key=lambda r: r["csf_subcategory_id"], reverse=True)
     ]
-    # The CLI reads the weight from the CSV as a number. The loaded lookup holds text.
-    weights = [
-        {
-            "csf_subcategory_id": row["csf_subcategory_id"],
-            "weight": float(row["weight"]),
-            "recommendation": row["recommendation"],
-        }
-        for row in lookup
-    ]
-    assessment_rows = assess_helpers.generate_governance_assessement(checklist, weights)
+    assessment_rows = assess_helpers.generate_governance_assessement(checklist, _weights())
     return Result.objects.create(
         assessment=assessment,
         assessment_json=assessment_rows,

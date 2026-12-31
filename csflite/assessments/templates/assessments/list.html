@@ -3,7 +3,10 @@
 {% block content %}
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:18px;margin-bottom:24px">
   <h1 style="margin:0">Assessments</h1>
-  <a class="btn btn-primary" href="/assessments/new">Start a new assessment</a>
+  <div style="display:flex;align-items:baseline;gap:18px">
+    <a href="/assessments/import">Import a CSV</a>
+    <a class="btn btn-primary" href="/assessments/new">Start a new assessment</a>
+  </div>
 </div>
 <p style="font-size:12px;opacity:.6;margin:0 0 18px">CSFLite is running.</p>
 {% if assessments %}

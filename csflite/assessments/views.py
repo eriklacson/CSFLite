@@ -1,5 +1,6 @@
 """Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen, the section
-screens, which save answers and notes, the results screen, which shows the saved Result, and its two CSV exports."""
+screens, which save answers, notes and evidence files, the results screen, which shows the saved Result, and its two CSV exports.
+"""
 
 import io
 import logging
@@ -17,12 +18,12 @@ from django.middleware.csrf import rotate_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from csflite.assessments.forms import ANSWERS, ScopeForm, SectionForm
+from csflite.assessments.forms import ANSWERS, EVIDENCE_EXTENSIONS, EvidenceForm, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
-from csflite.assessments.models import Assessment, Response
+from csflite.assessments.models import Assessment, Evidence, Response
 from csflite.assessments.scoring import Unfinished, score
 from tools import report_helpers
 from tools.global_helpers import write_to_csv
@@ -161,28 +162,77 @@ def _progress(assessment):
 
 @require_http_methods(["GET", "HEAD", "POST"])
 def section(request, assessment_id, n):
-    """A section screen. Next saves the whole section, or nothing if any answer is blank or wrong (INV-1, F-6)."""
+    """A section screen. Next saves the whole section, or nothing if any answer is blank or wrong (INV-1, F-6).
+
+    Any chosen files are saved first, whichever button was pressed (INV-37, F-8). The Attach button does no more
+    than that: it shows the screen again with the typed values, saving no answer. A refused file stops Next.
+    """
     assessment = get_object_or_404(Assessment, pk=assessment_id)
     sections = _sections()
     if not 1 <= n <= len(sections):
         raise Http404
-    rows = sections[n - 1]["rows"]
+    if request.method != "POST":
+        return _section_screen(request, assessment, n)
 
-    if request.method == "POST":
-        form = SectionForm(rows, request.POST)
-        if form.is_valid():
-            _save(assessment, form.answers(), finishing=n == len(sections))
-            if n == len(sections):
-                return redirect("results", assessment_id=assessment.id)
-            return redirect("section", assessment_id=assessment.id, n=n + 1)
-    else:
+    rows = sections[n - 1]["rows"]
+    file_errors = _attach_chosen(request, assessment, rows)
+    if "attach" in request.POST:
+        sid = request.POST["attach"]
+        if f"file-{sid}" not in request.FILES:
+            file_errors[sid] = EvidenceForm(0, data={}, files={}).errors["file"][0]
+        return _section_screen(request, assessment, n, typed=request.POST, file_errors=file_errors)
+
+    form = SectionForm(rows, request.POST)
+    if form.is_valid() and not file_errors:
+        _save(assessment, form.answers(), finishing=n == len(sections))
+        if n == len(sections):
+            return redirect("results", assessment_id=assessment.id)
+        return redirect("section", assessment_id=assessment.id, n=n + 1)
+    return _section_screen(request, assessment, n, form=form, file_errors=file_errors)
+
+
+def _attach_chosen(request, assessment, rows):
+    """Save each chosen file of this section's questions. Returns {subcategory ID: why a file was refused}."""
+    errors = {}
+    for row in rows:
+        sid = row["csf_subcategory_id"]
+        upload = request.FILES.get(f"file-{sid}")
+        if upload is None:
+            continue
+        existing = Evidence.objects.filter(response__assessment=assessment, response__csf_subcategory_id=sid)
+        form = EvidenceForm(existing.count(), data={}, files={"file": upload})
+        if not form.is_valid():
+            errors[sid] = form.errors["file"][0]
+            continue
+        # A file can come before the answer, so the response may be blank (INV-1: nothing is defaulted).
+        response = assessment.responses.filter(csf_subcategory_id=sid).first()
+        if response is None:
+            response = Response.objects.create(assessment=assessment, csf_subcategory_id=sid)
+        Evidence.objects.create(response=response, file=upload, original_filename=upload.name, size_bytes=upload.size)
+    return errors
+
+
+def _section_screen(request, assessment, n, form=None, typed=None, file_errors=None):
+    """Render a section screen. `form` is a submitted form with its errors. `typed` holds values to keep on
+    screen without checking them. With neither, the saved answers are shown.
+    """
+    sections = _sections()
+    rows = sections[n - 1]["rows"]
+    blocked = form is not None and not form.is_valid()
+    if form is None:
         ids = [row["csf_subcategory_id"] for row in rows]
         initial = {}
         for r in assessment.responses.filter(csf_subcategory_id__in=ids):
             initial[r.csf_subcategory_id] = r.response
             initial[f"notes-{r.csf_subcategory_id}"] = r.notes
+        if typed is not None:
+            names = ids + [f"notes-{sid}" for sid in ids]
+            initial.update({name: typed[name] for name in names if name in typed})
         form = SectionForm(rows, initial=initial)
 
+    files = {}
+    for item in Evidence.objects.filter(response__assessment=assessment).select_related("response"):
+        files.setdefault(item.response.csf_subcategory_id, []).append(item)
     questions = [
         {
             "row": row,
@@ -191,6 +241,9 @@ def section(request, assessment_id, n):
             "notes_name": f"notes-{row['csf_subcategory_id']}",
             "error": (form.errors.get(row["csf_subcategory_id"]) or [""])[0],
             "notes_error": (form.errors.get(f"notes-{row['csf_subcategory_id']}") or [""])[0],
+            "files": files.get(row["csf_subcategory_id"], []),
+            "file_name": f"file-{row['csf_subcategory_id']}",
+            "file_error": (file_errors or {}).get(row["csf_subcategory_id"], ""),
         }
         for row in rows
     ]
@@ -201,12 +254,47 @@ def section(request, assessment_id, n):
         section=sections[n - 1],
         questions=questions,
         options=ANSWERS,
-        blocked=form.is_bound,
+        accept=",".join(f".{ext}" for ext in EVIDENCE_EXTENSIONS),
+        blocked=blocked,
         answered=answered,
         percent=round(100 * answered / len(get_lookup().rows)),
         on_screen=sum(1 for q in questions if q["answer"] in ANSWERS),
     )
     return render(request, "assessments/section.html", context)
+
+
+def _evidence_of(assessment_id, evidence_id):
+    """One evidence row, only through the assessment it belongs to (INV-11)."""
+    return get_object_or_404(
+        Evidence.objects.select_related("response__assessment"), pk=evidence_id, response__assessment_id=assessment_id
+    )
+
+
+@require_safe
+def evidence_download(request, assessment_id, evidence_id):
+    """Stream one file as an attachment under its original name (INV-11). The app never opens or renders it."""
+    evidence = _evidence_of(assessment_id, evidence_id)
+    try:
+        stored = evidence.file.storage.open(evidence.file.name, "rb")
+    except FileNotFoundError:
+        raise Http404 from None
+    return FileResponse(
+        stored, as_attachment=True, filename=evidence.original_filename, content_type="application/octet-stream"
+    )
+
+
+@require_POST
+def evidence_delete(request, assessment_id, evidence_id):
+    """Remove one file: the row, then the file (INV-13, G-11). The section screen keeps the typed values."""
+    evidence = _evidence_of(assessment_id, evidence_id)
+    assessment = evidence.response.assessment
+    sid = evidence.response.csf_subcategory_id
+    evidence.delete()
+    for number, group in enumerate(_sections(), start=1):
+        if any(row["csf_subcategory_id"] == sid for row in group["rows"]):
+            file_errors = _attach_chosen(request, assessment, group["rows"])
+            return _section_screen(request, assessment, number, typed=request.POST, file_errors=file_errors)
+    return redirect("section", assessment_id=assessment.id, n=1)
 
 
 @transaction.atomic

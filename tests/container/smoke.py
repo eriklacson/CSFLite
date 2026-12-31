@@ -90,6 +90,18 @@ def header(headers, name):
     return next((v for k, v in headers if k.lower() == name.lower()), None)
 
 
+def multipart(form, files):
+    boundary = uuid.uuid4().hex
+    parts = []
+    for name, value in form.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+    for name, (filename, content) in files.items():
+        head = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+        parts.append(f"{head}Content-Type: application/octet-stream\r\n\r\n".encode() + content + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
 class Browser:
     """Keeps cookies between requests, as a browser behind the operator's TLS proxy would."""
 
@@ -98,15 +110,19 @@ class Browser:
         self.cookies = SimpleCookie()
         self.last_cookies = SimpleCookie()
 
-    def send(self, method, path, form=None, https=True):
+    def send(self, method, path, form=None, https=True, files=None):
+        """`files` is {field name: (file name, bytes)}. With it, the form is sent as multipart."""
         headers = dict(HTTPS) if https else {}
         if self.cookies:
             headers["Cookie"] = "; ".join(f"{k}={m.value}" for k, m in self.cookies.items())
         body = None
         if form is not None:
             form = {"csrfmiddlewaretoken": self.cookies["csrftoken"].value, **form}
-            body = urllib.parse.urlencode(form)
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            if files is None:
+                body = urllib.parse.urlencode(form)
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+            else:
+                body, headers["Content-Type"] = multipart(form, files)
             headers["Origin"] = "https://localhost" if https else "http://localhost"
         status, got, text = request(self.port, method, path, headers, body)
         self.last_cookies = SimpleCookie()
@@ -715,7 +731,94 @@ def step_8():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7, "8": step_8}
+def step_9():
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    canary = f"canary-{secrets.token_hex(8)}"
+    rows = lookup_rows()
+    fixtures = PROJECT_ROOT / "tests" / "fixtures" / "golden"
+    with open(fixtures / "governance_checklist.csv", encoding="utf-8") as f:
+        golden = {r["csf_subcategory_id"]: r["response"] for r in csv.DictReader(f)}
+    sid = rows[0]["csf_subcategory_id"]
+    pdf = b"%PDF-1.4 smoke evidence\n"
+    env = {"CSFLITE_SECRET_KEY": key}
+
+    def stored():
+        return sorted(p for p in (DATA_DIR / "evidence").rglob("*") if p.is_file())
+
+    def attach(browser, aid, name, content):
+        status, _, body = browser.send(
+            "POST",
+            f"/assessments/{aid}/section/1",
+            {"attach": sid},
+            https=False,
+            files={f"file-{sid}": (name, content)},
+        )
+        check(status == 200, f"attach answers with the section screen (status {status})")
+        return body
+
+    print("step 9: migrations")
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
+
+    print("step 9: local mode, attach, download, reject, remove")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        aid = create_assessment(browser, "Evidence Org")
+        browser.send("GET", f"/assessments/{aid}/section/1", https=False)
+        body = attach(browser, aid, f"{canary}.pdf", pdf)
+        check(f"{canary}.pdf" in body, "the file appears on the section screen")
+        link = re.search(rf'href="(/assessments/{aid}/evidence/[0-9a-f-]{{36}})"', body).group(1)
+        files = stored()
+        check(
+            len(files) == 1
+            and re.fullmatch(rf"{aid}/[0-9a-f]{{32}}\.pdf", str(files[0].relative_to(DATA_DIR / "evidence"))),
+            "it is on disk as <assessment id>/<random name>.pdf",
+        )
+        status, headers, got = browser.send("GET", link, https=False)
+        check(status == 200 and got.encode() == pdf, "it downloads with the same content")
+        check(
+            header(headers, "Content-Disposition") == f'attachment; filename="{canary}.pdf"',
+            "it downloads as an attachment under its original name",
+        )
+        for name, content, why in (
+            ("page.html", b"<script></script>", "This file type is not allowed."),
+            ("big.pdf", b"x" * 26_214_401, "The file is larger than 25 MB."),
+        ):
+            check(why in attach(browser, aid, name, content), f"{name} is rejected")
+        check(len(stored()) == 1, "rejected files are not stored")
+
+        answer_all(browser, aid, rows, golden)
+        for name in ("governance_assessment.csv", "governance_heatmap.csv"):
+            _, _, text = browser.send("GET", f"/assessments/{aid}/export/{name}", https=False)
+            check(text.encode() == (fixtures / name).read_bytes(), f"with evidence, {name} is the same as the fixture")
+        check(canary not in container_logs(env), "the original filename is not in the logs")
+    finally:
+        stop(env)
+
+    print("step 9: public mode, then remove")
+    public = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(public)
+    browser = Browser(8000)
+    try:
+        status, headers, _ = browser.send("GET", link)
+        check(status == 302 and header(headers, "Location") == "/login", "public mode: a download needs the login")
+    finally:
+        stop(public)
+
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        browser.send("GET", f"/assessments/{aid}/section/1", https=False)
+        status, _, body = browser.send("POST", f"{link}/delete", {}, https=False)
+        check(status == 200 and link not in body, "Remove takes the file off the list")
+        check(stored() == [], "Remove deletes the file from disk")
+    finally:
+        stop(env)
+
+
+STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7, "8": step_8, "9": step_9}
 
 
 def prepare_data_dir(root):

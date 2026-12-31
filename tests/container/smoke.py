@@ -818,7 +818,70 @@ def step_9():
         stop(env)
 
 
-STEPS = {"2": step_2, "3": step_3, "4": step_4, "5": step_5, "6": step_6, "7": step_7, "8": step_8, "9": step_9}
+def step_10():
+    key = secrets.token_urlsafe(50)
+    canary = f"canary-{secrets.token_hex(8)}"
+    fixtures = PROJECT_ROOT / "tests" / "fixtures" / "golden"
+    golden = (fixtures / "governance_checklist.csv").read_bytes()
+    head, *lines = golden.splitlines(keepends=True)
+    sid = lines[0].split(b",")[1].decode()
+    env = {"CSFLITE_SECRET_KEY": key}
+
+    def upload(browser, content):
+        return browser.send(
+            "POST",
+            "/assessments/import",
+            {"organization": f"{canary}-org"},
+            https=False,
+            files={"file": ("checklist.csv", content)},
+        )
+
+    print("step 10: migrations")
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
+
+    print("step 10: import the golden checklist, then four bad files")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        status, _, _ = browser.send("GET", "/assessments/import", https=False)
+        check(status == 200, f"the import page opens (status {status})")
+        status, headers, _ = upload(browser, golden)
+        location = header(headers, "Location") or ""
+        found = re.fullmatch(r"/assessments/([0-9a-f-]{36})/results", location)
+        check(status == 302 and found is not None, f"the import lands on the Results screen (status {status})")
+        for name in ("governance_assessment.csv", "governance_heatmap.csv"):
+            _, _, text = browser.send("GET", f"/assessments/{found[1]}/export/{name}", https=False)
+            check(text.encode() == (fixtures / name).read_bytes(), f"{name} is the same as the fixture")
+
+        before = browser.send("GET", "/", https=False)[2]
+        unknown = b"".join([head, lines[0].replace(sid.encode(), b"ZZ.ZZ-99"), *lines[1:]])
+        lowercase = b"".join([head, lines[0].replace(b",Partial", b",yes"), *lines[1:]])
+        for content, what, texts in (
+            (b"".join([head, *lines[1:]]), "a missing row", (f"Missing subcategories: {sid}.",)),
+            (golden.rstrip() + b"\n" + lines[0], "a repeated row", (f"Repeated subcategories: {sid}.",)),
+            (lowercase, "yes in lowercase", (f"Response must be exactly Yes, Partial or No: {sid}.",)),
+            (unknown, "an unknown ID", ("Subcategory not found in CSF lookup: ZZ.ZZ-99",)),
+        ):
+            status, _, body = upload(browser, content)
+            check(status == 200 and all(t in body for t in texts), f"{what} is rejected by name")
+        check(browser.send("GET", "/", https=False)[2] == before, "the assessment list did not change")
+        check(canary not in container_logs(env), "the organization name is not in the logs")
+    finally:
+        stop(env)
+
+
+STEPS = {
+    "2": step_2,
+    "3": step_3,
+    "4": step_4,
+    "5": step_5,
+    "6": step_6,
+    "7": step_7,
+    "8": step_8,
+    "9": step_9,
+    "10": step_10,
+}
 
 
 def prepare_data_dir(root):

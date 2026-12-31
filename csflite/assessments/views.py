@@ -1,5 +1,5 @@
 """Views for CSFLite: the assessment list, `/healthz`, the public-mode login, the Scope screen, the section
-screens, which save answers, notes and evidence files, the results screen, which shows the saved Result, and its two CSV exports.
+screens, which save answers, notes and evidence files, the CSV import, the results screen, which shows the saved Result, and its two CSV exports.
 """
 
 import io
@@ -20,11 +20,11 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from csflite.assessments.forms import ANSWERS, EVIDENCE_EXTENSIONS, EvidenceForm, ScopeForm, SectionForm
+from csflite.assessments.forms import ANSWERS, EVIDENCE_EXTENSIONS, EvidenceForm, ImportForm, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
 from csflite.assessments.models import Assessment, Evidence, Response
-from csflite.assessments.scoring import Unfinished, score
+from csflite.assessments.scoring import Unfinished, check_known, score
 from tools import report_helpers
 from tools.global_helpers import write_to_csv
 
@@ -153,6 +153,26 @@ def assessment_new(request):
         error = form.errors["organization"][0]
         return render(request, "assessments/scope.html", _context("New assessment", error=error))
     return render(request, "assessments/scope.html", _context("New assessment"))
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+def assessment_import(request):
+    """Import a checklist CSV as a completed assessment, or nothing at all (design §14; INV-2, INV-33, F-7)."""
+    errors = []
+    if request.method == "POST":
+        form = ImportForm(request.POST, request.FILES)
+        form.is_valid()
+        errors = [message for messages in form.errors.values() for message in messages]
+        try:
+            check_known(form.rows)
+        except ValueError as error:  # the file's own IDs: shown to the sender, never logged
+            errors.append(str(error))
+        if not errors:
+            with transaction.atomic():
+                assessment = Assessment.objects.create(label=form.cleaned_data["organization"])
+                _save(assessment, form.answers(), finishing=True)
+            return redirect("results", assessment_id=assessment.id)
+    return render(request, "assessments/import.html", _context("Import", errors=errors))
 
 
 def _progress(assessment):

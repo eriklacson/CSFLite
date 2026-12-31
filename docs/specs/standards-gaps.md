@@ -26,7 +26,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | ID | Type | Gap | Sources | What `standards.md` does now | Owner | Affects |
 |---|---|---|---|---|---|---|
 | G-1 | CONFLICT | Tenancy timing. The architect directed that tenancy is a later phase. Design §3 and scope agree: organizations and tenancy are out of Phase 4. ADR-0009 and schema still put `organization_id`, composite foreign keys, a seeded Organization row and `current_organization(request)` into the Phase 4 tables. ADR-0009, `AGENTS.md` and arch TB-2 agree there are no tenants in Phase 4. The disagreement is only about the tenant-ready columns and the Organization row | ADR-0009. schema §1 to §4, §6. scope §5 NG-2. design §3 | RESOLVED 2026-12-29. Architect: no tenancy columns in Phase 4. `schema.md` 0.2 and ADR-0009 amendment 1 drop `organization_id`, the composite foreign keys, the Organization row and `current_organization(request)` for Phase 4. The tenancy phase adds them back. INV-34 | Architect | Scope, §2 Data model, INV-12 |
-| G-2 | CONFLICT | Evidence storage path. Design: `<assessment id>/<random name>.<ext>`. Schema: `org/<organization_id>/<random>`, with no extension shown. The `org/` prefix is a tenancy feature (G-1) | design §8. schema M-4. ADR-0009 | INV-12 requires only a random name and no original filename. The path prefix and the extension are not decided | Architect | INV-12 |
+| G-2 | CONFLICT | Evidence storage path. Design: `<assessment id>/<random name>.<ext>`. Schema: `org/<organization_id>/<random>`, with no extension shown. The `org/` prefix is a tenancy feature (G-1) | design §8. schema M-4. ADR-0009 | RESOLVED 2026-12-31. The architect decided: follow the design, `<assessment id>/<random name>.<ext>`. There is no `org/` prefix (INV-12, INV-34) | Architect | INV-12 |
 | G-3 | CONFLICT | Results per assessment. Scope says "an immutable result snapshot per assessment", which reads as one. Schema and ADR-0009 say an assessment can have many, and the latest is current. Design §8 says only "Immutable snapshot", with no count | scope §4 D-4. schema M-5. ADR-0009. design §8 | RESOLVED 2026-12-29. Architect, with G-12: an assessment can have many Results, and old ones are kept. Follows schema M-5. INV-33. Scope §4 D-4 is not amended | Architect | INV-8 |
 | G-4 | CONFLICT | Base image tag. The design said `python:3.12-slim`. AD-11 and arch §3 say `python:3.12.15-slim`, pinned to a patch | design §12. arch §3, AD-11 | RESOLVED 2026-12-05. The design now says `python:3.12.15-slim` | Architect | CO-12 |
 | G-5 | CONFLICT | The brief contradicts itself on path configuration. Its §3 Path Configuration contract says it is retired in Phase 4 and replaced by the design §9 environment variables. Its §3 Design Rules and §5 Boundary Rules still say paths resolve only through `path_config.json`, and §12 says those are rewritten only once Phase 4 ships. It is unclear which applies to web code built before then | brief §3, §5, §12. design §9, §15 | Follows design §9 for web code. The `path_config.json` rule stays in force for CLI code | Architect | CO-8 |
@@ -58,7 +58,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | ID | Type | Gap | Sources | What `standards.md` does now | Owner | Affects |
 |---|---|---|---|---|---|---|
 | G-10 | SILENT | `/healthz`. The container health check targets `/healthz`. The login is checked in middleware. No source says `/healthz` skips the login, or what it checks. Also, a network run sets `CSFLITE_ALLOWED_HOSTS` to the operator's domain only. A health check that probes `localhost` would then get Django's 400. ADR-0011 settles one part: `/healthz` is exempt from the HTTPS redirect (INV-30) | design §10, §12, §13. AD-12 | RESOLVED 2026-12-23. `/healthz` skips the login: INV-17 is amended. The health check sends a `Host` taken from `CSFLITE_ALLOWED_HOSTS`, so INV-15 is unchanged. `/healthz` returns `ok` and does not touch the database, so a slow database cannot make the container restart: INV-26 | Architect | INV-15, INV-17, INV-26, INV-30 |
-| G-11 | SILENT | Transactions. A rejected import must leave no row. Removing evidence deletes a file and a row. No source says where transactions are used, or what happens when the file delete fails | design §8, §14, §17 | INV-2 and INV-13 state the outcome only | Architect | INV-2, INV-13 |
+| G-11 | SILENT | Transactions. A rejected import must leave no row. Removing evidence deletes a file and a row. No source says where transactions are used, or what happens when the file delete fails | design §8, §14, §17 | RESOLVED 2026-12-31. The architect decided: an import runs in one transaction. Removing evidence deletes the row first, then the file. A failed file delete leaves an unused file on disk and is logged (INV-2, INV-13) | Architect | INV-2, INV-13 |
 | G-12 | SILENT | Assessment lifecycle. `status` is `draft`, `in_progress` or `completed`. No rule says when it changes, whether a completed assessment can be edited, or when a new Result is generated | schema M-2, M-5 | RESOLVED 2026-12-29. Architect: INV-33. `draft` on create, `in_progress` on the first saved answer, `completed` plus a Result when the last section is finished with all 25 answered. Import saves as `completed`. A completed assessment can be edited; an edit sets `in_progress`, and finishing again writes a new Result. Old Results are kept | Architect | INV-8 |
 | G-13 | SILENT | CSRF. Design picks Django partly for CSRF. No source requires CSRF protection | design §7 | RESOLVED 2026-10-24. Architect approved INV-19 | Architect | INV-19 |
 | G-14 | SILENT | Debug mode on a public deployment. `CSFLITE_DEBUG` defaults off. No guard stops it being on with `CSFLITE_PUBLIC=true` | design §9, §10 | RESOLVED 2026-10-24. Architect approved INV-20 | Architect | INV-20, §4 |
@@ -94,7 +94,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | arch OI-3 | How the operator password is stored and compared. Resolved 2026-12-28: INV-31 | none now |
 | arch OI-4 | Session cookie flags and lifetime. Resolved 2026-12-28: INV-32 | none now |
 | arch OI-5 | Rate limiting on `/login`. Resolved 2026-12-28: §6 | none now |
-| arch OI-6 | Upload checks beyond the extension | INV-3 |
+| arch OI-6 | RESOLVED 2026-12-31. Upload checks beyond the extension: none. The file contents are not checked (INV-3) | INV-3 |
 | arch OI-7 | Evidence not encrypted or scanned by the app. Accepted in design §18 | none |
 | arch OI-8 | No audit trail. Schema says M-10 AuditLog closes it, but M-10 is tenancy work and out of scope, so it is open again for Phase 4 | No row |
 | arch OI-9 | No backup or restore procedure | §5 production row |
@@ -125,7 +125,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Decisions without an ADR | 1 (G-7) |
 | Silent | 16 (G-8 to G-15, G-17 to G-22, G-25, G-26) |
 | Unverified | 2 (G-6, G-16) |
-| Source open items referenced | 13. 3 of them (arch OI-3 to OI-5) resolved 2026-12-28 |
+| Source open items referenced | 13. 3 of them (arch OI-3 to OI-5) resolved 2026-12-28, 1 (arch OI-6) resolved 2026-12-31 |
 | Proposed rules in `standards.md` that rest on a gap | 0. All 5 rules and 2 clauses were approved 2026-10-24 (CO-8, INV-19, INV-20, two in §4, clauses in INV-17 and INV-18) |
 | Gaps resolved by that approval | 2 (G-13, G-14). G-20 in part |
 | Gaps resolved by ADR-0011 | 1 (G-25) |
@@ -133,6 +133,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by the architect 2026-12-28 | 2 (G-18, G-26) |
 | Gaps resolved by the architect 2026-12-29 | 4 (G-1, G-3, G-12, G-22) |
 | Gaps resolved by the architect 2026-12-30 | 1 (G-19) |
+| Gaps resolved by the architect 2026-12-31 | 2 (G-2, G-11) |
 
 ---
 

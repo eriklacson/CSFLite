@@ -58,18 +58,24 @@ EVIDENCE_MAX_BYTES = 26_214_400  # 25 MB (INV-3)
 EVIDENCE_MAX_FILES = 10  # per question (standards §6, G-22)
 
 
-def evidence_error(upload, existing):
-    """Why this upload is refused, or an empty string. `existing` is the question's current file count.
+class EvidenceForm(forms.Form):
+    """One uploaded evidence file (CO-5, INV-3). `existing` is the question's current file count.
 
     The name ending is checked, not the contents (OI-6).
     """
-    ext = os.path.splitext(upload.name)[1].lower().lstrip(".")
-    if ext not in EVIDENCE_EXTENSIONS:
-        return "This file type is not allowed. Use " + ", ".join(EVIDENCE_EXTENSIONS) + "."
-    if upload.size == 0:
-        return "The file is empty."
-    if upload.size > EVIDENCE_MAX_BYTES:
-        return "The file is larger than 25 MB."
-    if existing >= EVIDENCE_MAX_FILES:
-        return f"This question already has {EVIDENCE_MAX_FILES} files."
-    return ""
+
+    file = forms.FileField(error_messages={"required": "Choose a file first.", "empty": "The file is empty."})
+
+    def __init__(self, existing, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.existing = existing
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if os.path.splitext(upload.name)[1].lower().lstrip(".") not in EVIDENCE_EXTENSIONS:
+            raise forms.ValidationError("This file type is not allowed. Use " + ", ".join(EVIDENCE_EXTENSIONS) + ".")
+        if upload.size > EVIDENCE_MAX_BYTES:
+            raise forms.ValidationError("The file is larger than 25 MB.")
+        if self.existing >= EVIDENCE_MAX_FILES:
+            raise forms.ValidationError(f"This question already has {EVIDENCE_MAX_FILES} files.")
+        return upload

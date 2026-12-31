@@ -10,7 +10,7 @@ source: docs/specs/phase-4/phase-4-web-interface.md §8, docs/specs/adr/ADR-0009
 
 # Data model — CSFLite
 
-> **Mode.** `build` = models to be built. M-2 Assessment is built (Phase 4 step 5). M-3 Response is built (step 6). M-5 Result is built (step 7). The rest is not built yet.
+> **Mode.** `build` = models to be built. M-2 Assessment is built (Phase 4 step 5). M-3 Response is built (step 6). M-5 Result is built (step 7). M-4 Evidence is built (step 9). The rest is not built yet.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` · `UNVERIFIED`
 > **Tenant field.** `organization_id`, from the MT release. A tenant is one assessed organization. Phase 4 has none (G-1).
 > **Phases.** `MVP` models ship with the single-tenant Phase 4 web app. `MT` models ship with the hosted multi-tenant release.
@@ -118,7 +118,7 @@ Unique on (assessment_id, csf_subcategory_id).
 |---|---|---|---|---|
 | id | UUID | PK | no | |
 | response_id | UUID | FK to Response, required | no | |
-| file_key | text | required, unique | no | Random name. No original name in the path (INV-12). The rest of the path is open: G-2 |
+| file | text | required, unique | no | The storage key, `<assessment id>/<random name>.<ext>`. No original name in the path (INV-12, G-2) |
 | original_filename | text | required | yes | Database only |
 | size_bytes | integer | at most 26,214,400 | no | 25 MB cap (design §8) |
 | uploaded_at | timestamp | required | no | |
@@ -129,7 +129,7 @@ Unique on (assessment_id, csf_subcategory_id).
 |---|---|---|---|---|
 | belongs to | Response | many to 1 | CASCADE for the row. The stored file is deleted by the application | design §8 |
 
-**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`. Whether the path starts with it is G-2.
+**Tenant scoping.** n/a in the MVP (G-1). MT adds `organization_id`. The path has no organization prefix (G-2).
 
 ### M-5 — Result
 

@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from csflite.assessments.forms import ANSWERS, EVIDENCE_EXTENSIONS, ScopeForm, SectionForm, evidence_error
+from csflite.assessments.forms import ANSWERS, EVIDENCE_EXTENSIONS, EvidenceForm, ScopeForm, SectionForm
 from csflite.assessments.login import SIGNED_IN
 from csflite.assessments.lookup import get_lookup
 from csflite.assessments.models import Assessment, Evidence, Response
@@ -164,7 +164,7 @@ def _progress(assessment):
 def section(request, assessment_id, n):
     """A section screen. Next saves the whole section, or nothing if any answer is blank or wrong (INV-1, F-6).
 
-    Any chosen files are saved first, whichever button was pressed (INV-37). The Attach button does no more
+    Any chosen files are saved first, whichever button was pressed (INV-37, F-8). The Attach button does no more
     than that: it shows the screen again with the typed values, saving no answer. A refused file stops Next.
     """
     assessment = get_object_or_404(Assessment, pk=assessment_id)
@@ -179,7 +179,7 @@ def section(request, assessment_id, n):
     if "attach" in request.POST:
         sid = request.POST["attach"]
         if f"file-{sid}" not in request.FILES:
-            file_errors[sid] = "Choose a file first."
+            file_errors[sid] = EvidenceForm(0, data={}, files={}).errors["file"][0]
         return _section_screen(request, assessment, n, typed=request.POST, file_errors=file_errors)
 
     form = SectionForm(rows, request.POST)
@@ -200,9 +200,9 @@ def _attach_chosen(request, assessment, rows):
         if upload is None:
             continue
         existing = Evidence.objects.filter(response__assessment=assessment, response__csf_subcategory_id=sid)
-        error = evidence_error(upload, existing.count())
-        if error:
-            errors[sid] = error
+        form = EvidenceForm(existing.count(), data={}, files={"file": upload})
+        if not form.is_valid():
+            errors[sid] = form.errors["file"][0]
             continue
         # A file can come before the answer, so the response may be blank (INV-1: nothing is defaulted).
         response = assessment.responses.filter(csf_subcategory_id=sid).first()

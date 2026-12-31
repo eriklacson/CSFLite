@@ -19,7 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SETTINGS_FILE = PROJECT_ROOT / "csflite" / "settings.py"
 
 # The test database, the test key and the test host list stay as the test run set them.
-KEEP = {"DATABASES", "SECRET_KEY", "ALLOWED_HOSTS", "INSTALLED_APPS", "LOGGING"}
+KEEP = {"DATABASES", "SECRET_KEY", "ALLOWED_HOSTS", "INSTALLED_APPS", "LOGGING", "MEDIA_ROOT"}
 HTTPS = {"HTTP_X_FORWARDED_PROTO": "https"}
 
 
@@ -57,6 +57,13 @@ def use_mode(settings, **env):
         if not hasattr(live, name) or getattr(live, name) != value:
             setattr(settings, name, value)
     cache.clear()
+
+
+@pytest.fixture
+def media_root(settings, tmp_path):
+    """A temporary folder for evidence, so a test never writes to /data. Every evidence test uses it."""
+    settings.MEDIA_ROOT = str(tmp_path / "evidence")
+    return tmp_path / "evidence"
 
 
 @pytest.fixture(name="run_settings")

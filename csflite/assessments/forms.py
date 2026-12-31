@@ -1,5 +1,7 @@
 """Forms for CSFLite. Intake validation lives here (CO-5)."""
 
+import os
+
 from django import forms
 
 from csflite.assessments.models import NOTES_MAX  # INV-36
@@ -49,3 +51,25 @@ class SectionForm(forms.Form):
     def answers(self):
         """{subcategory ID: (response, notes)} from a valid form."""
         return {sid: (self.cleaned_data[sid], self.cleaned_data[f"notes-{sid}"]) for sid in self.ids}
+
+
+EVIDENCE_EXTENSIONS = ("pdf", "png", "jpg", "jpeg", "docx", "xlsx", "pptx", "csv", "txt")  # INV-3
+EVIDENCE_MAX_BYTES = 26_214_400  # 25 MB (INV-3)
+EVIDENCE_MAX_FILES = 10  # per question (standards §6, G-22)
+
+
+def evidence_error(upload, existing):
+    """Why this upload is refused, or an empty string. `existing` is the question's current file count.
+
+    The name ending is checked, not the contents (OI-6).
+    """
+    ext = os.path.splitext(upload.name)[1].lower().lstrip(".")
+    if ext not in EVIDENCE_EXTENSIONS:
+        return "This file type is not allowed. Use " + ", ".join(EVIDENCE_EXTENSIONS) + "."
+    if upload.size == 0:
+        return "The file is empty."
+    if upload.size > EVIDENCE_MAX_BYTES:
+        return "The file is larger than 25 MB."
+    if existing >= EVIDENCE_MAX_FILES:
+        return f"This question already has {EVIDENCE_MAX_FILES} files."
+    return ""

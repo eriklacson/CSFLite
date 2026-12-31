@@ -17,14 +17,16 @@
 <h2 style="font-size:40px;line-height:1.05;margin:26px 0 6px">{{ section.function }}</h2>
 <p style="margin:0 0 34px;font-size:14px;opacity:.7;max-width:62ch">Answer for the control as it exists today. Partial means the control exists but is undocumented, inconsistent, or covers only part of the environment.</p>
 
-<form method="post" action="/assessments/{{ assessment_id }}/section/{{ section.number }}">
+<form method="post" action="/assessments/{{ assessment_id }}/section/{{ section.number }}" enctype="multipart/form-data">
 {% csrf_token %}
+{# Enter presses the first submit button. This hidden one makes that Next, not the first Attach. #}
+<button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px"></button>
 {% if blocked %}
 <p role="alert" style="margin:0 0 22px;font-size:14px;color:var(--color-accent-800)"><strong>Fix the marked questions before you go on.</strong> Your other answers are kept below.</p>
 {% endif %}
 <div style="display:flex;flex-direction:column;gap:26px">
   {% for item in questions %}{% with q=item.row %}
-  <div class="blueprint" style="padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start">
+  <div id="q-{{ q.csf_subcategory_id }}" class="blueprint" style="padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start">
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
     <div style="display:flex;flex-direction:column;gap:9px;min-width:0">
       <div style="display:flex;align-items:center;gap:10px">
@@ -33,6 +35,22 @@
       </div>
       <div style="font-size:16px;line-height:1.45;text-wrap:pretty">{{ q.question }}</div>
       <div style="font-size:12px;line-height:1.5;opacity:.6;border-left:1px solid var(--color-divider);padding-left:12px;margin-top:2px"><span style="letter-spacing:.1em;text-transform:uppercase;font-size:10px">Evidence</span> — {{ q.evidence }}</div>
+      {% if item.files %}
+      <ul style="list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px">
+        {% for f in item.files %}
+        <li style="display:flex;align-items:center;gap:10px;min-width:0">
+          <a href="/assessments/{{ assessment_id }}/evidence/{{ f.id }}" style="overflow-wrap:anywhere">{{ f.original_filename }}</a>
+          <span style="opacity:.5">{{ f.size_bytes|filesizeformat }}</span>
+          <button type="submit" class="btn btn-secondary" formaction="/assessments/{{ assessment_id }}/evidence/{{ f.id }}/delete" formnovalidate aria-label="Remove {{ f.original_filename }}" style="font-size:11px;padding:2px 8px">Remove</button>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px">
+        <input type="file" name="{{ item.file_name }}" accept="{{ accept }}" aria-label="Evidence file for {{ q.csf_subcategory_id }}">
+        <button type="submit" class="btn btn-secondary" name="attach" value="{{ q.csf_subcategory_id }}" formaction="/assessments/{{ assessment_id }}/section/{{ section.number }}#q-{{ q.csf_subcategory_id }}" style="font-size:12px;padding:4px 12px">Attach</button>
+      </div>
+      {% if item.file_error %}<span role="alert" style="font-size:12px;color:var(--color-accent-800)">{{ item.file_error }}</span>{% endif %}
       <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-top:4px">Notes
         <textarea name="{{ item.notes_name }}" rows="2" style="font:inherit;font-size:13px;letter-spacing:normal;text-transform:none;padding:8px;border:1px solid var(--color-divider);background:transparent;color:inherit">{{ item.notes }}</textarea>
       </label>

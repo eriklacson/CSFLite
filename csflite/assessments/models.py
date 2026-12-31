@@ -4,11 +4,17 @@ Phase 4 has no tenancy: no `organization_id` and no Organization model (INV-34, 
 Reference data stays in `csf_lookup.csv`, never in the database (CO-7).
 """
 
+import logging
+import os
 import uuid
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+logger = logging.getLogger(__name__)
 
 NOTES_MAX = 10_000  # INV-36: on every route, so the form and the Step 10 import share it
 
@@ -78,6 +84,51 @@ class Response(models.Model):
 
     def __str__(self):
         return str(self.id)
+
+
+def _evidence_key(instance, filename):
+    """`<assessment id>/<random name>.<ext>` (INV-12, G-2). Only the extension comes from the uploaded name."""
+    ext = os.path.splitext(filename)[1].lower()
+    return f"{instance.response.assessment_id}/{uuid.uuid4().hex}{ext}"
+
+
+class Evidence(models.Model):
+    """One uploaded file attached to a response (schema M-4). Scoring and exports never read it (INV-6).
+
+    The file lives under `CSFLITE_MEDIA_ROOT`. The original filename is kept only here and is never logged.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)  # INV-21
+    response = models.ForeignKey(
+        Response, on_delete=models.CASCADE, related_name="files"
+    )  # INV-22. Not `evidence`: that name is reference data
+    file = models.FileField(upload_to=_evidence_key, max_length=100, unique=True)
+    original_filename = models.CharField(max_length=255)
+    size_bytes = models.PositiveIntegerField()
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["uploaded_at", "id"]
+
+    def __str__(self):
+        return str(self.id)
+
+
+@receiver(post_delete, sender=Evidence)
+def _delete_stored_file(sender, instance, **kwargs):
+    """Delete the file once its row is gone for good (INV-13, INV-22, G-11).
+
+    This also runs for rows removed by a cascade. A failed file delete leaves an unused file and is logged.
+    """
+    name, storage, evidence_id = instance.file.name, instance.file.storage, instance.pk
+
+    def delete():
+        try:
+            storage.delete(name)
+        except OSError as error:
+            logger.error("Evidence %s: the stored file could not be deleted (%s).", evidence_id, type(error).__name__)
+
+    transaction.on_commit(delete)
 
 
 class ImmutableResult(Exception):

@@ -11,6 +11,12 @@ urlpatterns = [
     path("logout", views.logout, name="logout"),
     path("assessments/new", views.assessment_new, name="assessment-new"),
     path("assessments/<uuid:assessment_id>/section/<int:n>", views.section, name="section"),
+    path("assessments/<uuid:assessment_id>/evidence/<uuid:evidence_id>", views.evidence_download, name="evidence"),
+    path(
+        "assessments/<uuid:assessment_id>/evidence/<uuid:evidence_id>/delete",
+        views.evidence_delete,
+        name="evidence-delete",
+    ),
     path("assessments/<uuid:assessment_id>/results", views.results, name="results"),
     path("assessments/<uuid:assessment_id>/export/<str:artifact>", views.export, name="export"),
 ]

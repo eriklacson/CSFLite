@@ -51,6 +51,15 @@ if not CSFLITE_PUBLIC and set(ALLOWED_HOSTS) - set(LOOPBACK_HOSTS):
 # is the file the image ships, `/app/data/csf_lookup.csv`. A bad file stops the app at startup (F-9).
 CSFLITE_CSF_LOOKUP = os.environ.get("CSFLITE_CSF_LOOKUP", "").strip() or str(BASE_DIR / "data" / "csf_lookup.csv")
 
+# Where evidence files are stored (design §8, §9; CO-1). They are never static files and have no public URL
+# (INV-11): only the download view serves them.
+CSFLITE_MEDIA_ROOT = os.environ.get("CSFLITE_MEDIA_ROOT", "").strip() or "/data/evidence"
+MEDIA_ROOT = CSFLITE_MEDIA_ROOT
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.staticfiles",

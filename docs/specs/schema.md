@@ -72,7 +72,7 @@ All primary keys are UUIDs. All timestamps are timezone-aware UTC.
 | Field | Type | Constraints | Sensitive | Notes |
 |---|---|---|---|---|
 | id | UUID | PK | no | |
-| label | text | required. 1 to 200 characters after trimming, checked by every route that creates an assessment: the Scope form now, the import in step 10 (INV-35) | yes | The organization name |
+| label | text | required. 1 to 200 characters after trimming, checked by every route that creates an assessment: the Scope form and the CSV import (INV-35) | yes | The organization name |
 | status | text | `draft`, `in_progress` or `completed` | no | |
 | created_at | timestamp | required | no | |
 | completed_at | timestamp | nullable | no | Empty until completed. Cleared on reopen (INV-33) |

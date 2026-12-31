@@ -346,6 +346,10 @@ Two more rules (architect 2026-12-05):
 - The import keeps the text in the `notes` column. Exports still carry no notes (§8).
 - Display names always come from `csf_lookup.csv`. The import file's name column is ignored.
 
+File rules (architect 2026-12-31, CHK-0022 F-2):
+
+- The file is UTF-8 text of at most 1 MB. Excel's byte order mark is accepted. A row with no subcategory ID, or with more values than the header, rejects the file.
+
 ---
 
 ## 15. CLI retirement

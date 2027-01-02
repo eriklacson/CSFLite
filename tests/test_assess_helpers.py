@@ -206,9 +206,9 @@ def test_generate_governance_heatmap_gap_score_matches_assessment():
 def test_generate_governance_assessement_preserves_input_order():
     """generate_governance_assessement() does not sort — row order is the caller's responsibility.
 
-    The CLI gets its order from get_governance_checklist_results(), which sorts descending by
-    csf_subcategory_id before scoring (see test_get_governance_checklist_results). Any future
-    caller that builds the checklist list a different way — a database query, for instance —
+    get_governance_checklist_results() sorts descending by csf_subcategory_id before scoring
+    (see test_get_governance_checklist_results). A caller that builds the checklist list a
+    different way — a database query, for instance —
     must apply the same ordering itself, or its output will not match the golden fixtures.
     """
     from tools.assess_helpers import generate_governance_assessement

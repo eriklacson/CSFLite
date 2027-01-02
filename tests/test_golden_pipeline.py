@@ -1,8 +1,7 @@
-"""End-to-end comparison against recorded CLI output.
+"""End-to-end comparison against recorded output.
 
-The recordings in tests/fixtures/golden/ were produced by the CLI pipeline. Phase 4 replaces that
-CLI with a web application, after which nothing produces "the CLI output" to compare against — so
-the reference is frozen here while the CLI still exists.
+The recordings in tests/fixtures/golden/ were produced by the retired CLI pipeline. They are the
+frozen reference for the web application's output.
 
 A failure means scoring behaviour changed. That is sometimes intended (a reweighted subcategory, a
 deliberate rule change), in which case re-record and commit the new files as part of the same

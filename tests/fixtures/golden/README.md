@@ -27,6 +27,8 @@ reweighting "requires only changing this file", and this is what makes that chan
 Only when the behaviour change is deliberate. Re-record and commit the new files in the same commit
 as the change that caused it, so review sees both together.
 
-The CLI that made these files was removed in Phase 4 step 12. The command is in git history.
+The CLI that made these files was removed in Phase 4 step 12. To re-record, use the scoring code
+the way `tests/test_golden_pipeline.py` does. Read `governance_checklist.csv` and score it with
+`tools/assess_helpers.py`. Write both outputs with `write_to_csv()` from `tools/global_helpers.py`.
 
 Never loosen the comparison to make a failure go away.

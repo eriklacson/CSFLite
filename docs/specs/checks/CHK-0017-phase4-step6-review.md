@@ -15,35 +15,37 @@ The verdict is findings, and all five are severity flag. The most important is F
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | standard_violation | flag | Open | Install status and `schema.md` are not updated for Step 6, and no Step 6 task may edit them |
-| F-2 | standard_violation | flag | Open | A locked smoke assertion (step 4, "section n has no POST form") was deleted, and no override is recorded |
-| F-3 | unstandardized_pattern | flag | Open | INV-33's "saved change" is read as "any saved section", and reopening clears `completed_at`. No rule says either |
-| F-4 | unstandardized_pattern | flag | Open | `Response.save()` runs `full_clean()` on every save. This puts INV-4 in the model layer, a pattern no rule sets |
-| F-5 | unstandardized_pattern | flag | Open | Notes have no length limit. INV-35 set a limit for the other confidential free text |
+| F-1 | standard_violation | flag | Fixed | Install status and `schema.md` are not updated for Step 6, and no Step 6 task may edit them |
+| F-2 | standard_violation | flag | Fixed | A locked smoke assertion (step 4, "section n has no POST form") was deleted, and no override is recorded |
+| F-3 | unstandardized_pattern | flag | Fixed | INV-33's "saved change" is read as "any saved section", and reopening clears `completed_at`. No rule says either |
+| F-4 | unstandardized_pattern | flag | Fixed | `Response.save()` runs `full_clean()` on every save. This puts INV-4 in the model layer, a pattern no rule sets |
+| F-5 | unstandardized_pattern | flag | Fixed | Notes have no length limit. INV-35 set a limit for the other confidential free text |
 
 ## Findings
 
 ### F-1 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md`: INV-1 (line 79, "Form test unbuilt"), INV-4 (line 82, `unbuilt`, "*mechanism proposed*"), INV-21 (line 124, "Response, Evidence and Result unbuilt"), INV-22 (line 125, `unbuilt`), INV-33 (line 127, "the rest is built in steps 6, 7 and 10"), INV-34 (line 128, "Later models unbuilt"), INV-19 (line 113, its list of CSRF refusal tests), the §4 "PII in logs" row, and the §7 counts. Also the header on line 13 ("built up to step 5"), and the `docs/specs/schema.md` line 13 banner ("M-2 Assessment is built ... The rest is not built yet").
 - Decision: Step 6 adds the Response model (M-3) and its tests. The tests cover a UUID key, cascade on delete, no tenancy fields, unknown IDs refused, exact values only, the section form, the CSRF refusal on the section POST, and canary notes kept out of the logs. No `docs/` file changed.
 - Rule checked: Standards §7, the "Install status: installed" row, says "Install status is updated at the end of each step, for every row (architect 2026-12-29, CHK-0015 F-6, CHK-0016 F-1)". It has no rule ID or strength word. The plan's "Files this plan changes outside code" table lists no Step 6 task for `standards.md` or `schema.md`. The next listed task is T-48 in Step 7, and its acceptance says "No other `docs/` file changed". The reviewer instructions also say to report a record that disagrees with the code.
 - Why it matters: The records now say Response is not built and INV-4 has no mechanism. The code and tests say otherwise. The architect's per-step update rule and the approved plan's file list cannot both be met for this step.
 - Recommendation: The architect decides how the Step 6 install-status update is made, for example as a recorded review fix (the standards-gaps §7 precedent, CHK-0016 F-6) or under a later listed task. The architect also decides whether the plan's file list should allow a per-step records update from now on.
+- Resolution: Recorded in `standards-gaps.md` section 7 (commit 0aa55b5). Architect decision, 2026-12-29.
 
 ### F-2 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `tests/container/smoke.py` `step_4()`, diff lines 446 to 459. The line `check(not re.search(r"(?i)method=.?post", body), f"section {n} has no POST form")` was deleted.
 - Decision: The T-47 commit deleted a Step 4 smoke assertion, because the section screens now post. The plan check for T-36 (`phase4-web-interface.check.sh` line 631) has the same refusal. It was not changed, and if run again it would now fail. It already failed after T-42, because it uses a random assessment ID.
 - Rule checked: P-3 in `harness/rules.md` says a task's tests do not change after their hash is taken (install status unbuilt). `AGENTS.md`, "Tasks" and "What you must never change", says tests are locked once written. `docs/specs/standards-gaps.md` §7 "Recorded overrides" is where the architect recorded the Step 5 edit of locked tests (CHK-0015 F-2). That Step 5 entry says "No assertion changed". This edit removes an assertion, and §7 has no entry for it.
 - Why it matters: This is the first locked-test edit that weakens a check rather than adapting it. If it is not recorded, it looks the same as a rule break, and it leaves a precedent that cannot be seen.
 - Recommendation: The architect decides whether to accept the edit. If accepted, record it in standards-gaps §7 like the Step 5 entry, and name the removed assertion. Also decide whether to note that the T-36 check no longer holds against the current code.
+- Resolution: Recorded in `standards-gaps.md` section 7 (commit 0aa55b5). Architect decision, 2026-12-29.
 
 ### F-3 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/views.py` `_save()`, diff lines 396 to 413.
 - Decision: Two choices are made here.
   - Any valid section POST sets the status to `in_progress`, even when every submitted value equals what is already saved. So pressing Next through a completed assessment without changing anything reopens it.
@@ -51,10 +53,11 @@ The verdict is findings, and all five are severity flag. The most important is F
 - Rule checked: INV-33 in `standards.md` says "a saved change MUST set it back to `in_progress`". It does not say whether an unchanged re-save counts as a change. It says nothing about `completed_at` on reopen. Schema M-2 says `completed_at` is "Empty until completed", which does not settle the reopen case. No rule covers either choice.
 - Why it matters: Step 7 writes a new Result when the last section is finished again (INV-33). With this reading, walking through a finished assessment without changing anything reopens it and leads to a new Result. Clearing `completed_at` loses when the assessment was first finished, although the earlier Results keep their own timestamps.
 - Recommendation: Before Step 7 builds completion, the architect decides whether "saved change" means any save or only a changed value, and whether `completed_at` is cleared or kept on reopen. Record the decision in INV-33.
+- Resolution: Fixed in commit 79ab960. Architect decision, 2026-12-29.
 
 ### F-4 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/models.py` `_known_subcategory()` and `Response.save()`, diff lines 133 to 171. The migration `0002_response.py` references the validator.
 - Decision: INV-4 is enforced by a field validator that reads `get_lookup()`. `save()` is overridden so that every save runs `full_clean()`. A queryset `update()` or `bulk_create()` skips this check. The database constraint covers `response` but not `csf_subcategory_id`.
 - Rule checked: INV-4 in `standards.md` says the ID MUST be validated against `csf_lookup.csv` "by the application", but not where. CO-5 says intake validation MUST live in the Django form and the import view, and the unknown-subcategory check MUST stay in the scoring layer. Design §14 (line 340) says "The unknown-ID check lives in the scoring layer, not in intake". The model layer is neither intake nor scoring.
@@ -62,15 +65,17 @@ The verdict is findings, and all five are severity flag. The most important is F
   - No rule covers model-layer validation, or overriding `save()` to run `full_clean()`. `Assessment` does not do this.
 - Why it matters: This is the first model with save-time validation. Evidence and Result will follow whatever pattern is set here. Writes that skip `save()` also skip INV-4.
 - Recommendation: The architect decides whether model-layer validation through `save()` is the pattern for Phase 4 models. If so, record it, for example in INV-4's mechanism column. Also decide whether bulk writes, such as the Step 10 import, must go through `save()`.
+- Resolution: Fixed in commit 0aa55b5. Architect decision, 2026-12-29.
 
 ### F-5 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/forms.py` `SectionForm`, the `notes-<id>` fields (`forms.CharField(required=False, strip=False)`). `csflite/assessments/models.py` `Response.notes` (`TextField`).
 - Decision: Notes have no maximum length. The only limit is Django's default request-body limit of 2.5 MB (`DATA_UPLOAD_MAX_MEMORY_SIZE`, standards §6).
 - Rule checked: INV-35 set a 1-to-200-character limit on the organization name, because "the name is confidential data, and no rule limited its size". It said the Scope form "sets the pattern for step 6". Schema M-3 marks notes as sensitive and gives no length. Standards §6 limits the import CSV to 1 MB but not a single note. No rule covers note length.
 - Why it matters: Notes are the largest free-text field that holds confidential data. The step 10 import carries notes, and its 1 MB cap is per file, not per note. So the web form and the import could end up with different limits.
 - Recommendation: The architect decides whether notes need a length limit across every route, as INV-35 did for the name, or are deliberately unbounded within §6.
+- Resolution: Fixed in commit 79ab960. Architect decision, 2026-12-29.
 
 ## What was checked
 

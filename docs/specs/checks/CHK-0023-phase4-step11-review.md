@@ -15,16 +15,16 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | standard_violation | flag | Open | Section 7 says 11 rows are installed only in part, but the rows do not say that. INV-17 still says "routes built so far" |
-| F-2 | unstandardized_pattern | flag | Open | Error tracebacks now go to the logs by design, and nothing says what they may hold |
-| F-3 | unstandardized_pattern | flag | Open | The section 4 row on error detail still says "Other error detail is not stated" |
-| F-4 | unstandardized_pattern | flag | Open | The CI row in `architecture.md` does not list the new code rule checks step |
+| F-1 | standard_violation | flag | Fixed | Section 7 says 11 rows are installed only in part, but the rows do not say that. INV-17 still says "routes built so far" |
+| F-2 | unstandardized_pattern | flag | Accepted | Error tracebacks now go to the logs by design, and nothing says what they may hold |
+| F-3 | unstandardized_pattern | flag | Fixed | The section 4 row on error detail still says "Other error detail is not stated" |
+| F-4 | unstandardized_pattern | flag | Fixed | The CI row in `architecture.md` does not list the new code rule checks step |
 
 ## Findings
 
 ### F-1 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` section 7, "Install status: installed" row (line 224). INV-17 row (line 112).
 - Decision: The change rewrites the count line. It says 11 rows are installed only in part: CO-1, CO-5, CO-12, INV-1, INV-2, INV-17, INV-18, INV-26, INV-33, INV-35 and INV-36.
 - Rule checked: `standards.md` section 7: "Install status is updated at the end of each step, for every row." The rows do not back the line.
@@ -33,10 +33,11 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
   - CO-5, INV-1, INV-2, INV-33, INV-35 and INV-36 say plain "installed".
 - Why it matters: A reader cannot tell which controls are still incomplete.
 - Recommendation: Check each of the 11 rows. Then correct either the row or the count. Decide whether INV-17 is now fully installed.
+- Resolution: Fixed in commit 749f8f7. Architect decision, 2027-01-02.
 
 ### F-2 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Accepted
 - Location: `docs/specs/standards.md` F-4 row (line 155) and "PII in logs" row (line 178). `tests/web/test_errors.py`.
 - Decision: F-4 now says the traceback goes to stdout. A traceback is the program's record of where an error happened. It includes the error's own message, which can repeat the data being handled.
 - Rule checked: `standards.md` section 4 says logs MUST NOT contain response values, notes, labels, organization names or original filenames. It says marker tests check this, and "Later flows add theirs".
@@ -45,24 +46,27 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
   - I found no actual leak. No rule says how error messages in tracebacks are kept clean.
 - Why it matters: An error raised while saving an answer or a file could write confidential text to the logs. No test would show it.
 - Recommendation: Decide between two options. Accept the risk and write it in section 4. Or require a marker test that forces an error while user data is being saved.
+- Resolution: The log risk is accepted and written in `standards.md` section 4. Architect decision, 2027-01-02 (commit 749f8f7).
 
 ### F-3 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` section 4, "Error detail returned to client" row (line 175).
 - Decision: The row still says "Other error detail is not stated".
 - Rule checked: No rule ID covers this. The same change adds F-2 and F-4, which state that a server error shows "No stack trace and no other detail".
 - Why it matters: Two parts of one record now disagree about whether error detail is decided.
 - Recommendation: Update the row to point to F-2 and F-4. Say what is still undecided, if anything.
+- Resolution: Fixed in commit 749f8f7. Architect decision, 2027-01-02.
 
 ### F-4 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/architecture.md` section 3, CI row (line 64). `.github/workflows/python-lint.yaml`, step "Code rule checks".
 - Decision: The change adds a CI step that runs `tests/ci/check_rules.py all`.
 - Rule checked: No rule ID covers this. The CI row lists what CI runs: Black, Ruff, Bandit, pytest, the container smoke check and two scans. It does not list the new step. `AGENTS.md` and `standards.md` do. The plan does not let step 11 edit `architecture.md`.
 - Why it matters: The architecture record no longer gives the full list of CI checks.
 - Recommendation: Allow a one-line edit to the CI row and record it as an override, or add it to a later docs task.
+- Resolution: Fixed in commit 749f8f7. Architect decision, 2027-01-02.
 
 ## What was checked
 

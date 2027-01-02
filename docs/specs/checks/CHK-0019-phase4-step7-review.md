@@ -15,78 +15,85 @@ The verdict is findings, all severity flag; the most important is F-1, because t
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | unstandardized_pattern | flag | Open | The scoring call is in a new `scoring.py`, but CO-3, CO-6 and the design name the view |
-| F-2 | standard_violation | flag | Open | Step 4 smoke assertions were removed, and no override is recorded |
-| F-3 | standard_violation | flag | Open | `schema.md` and install statuses were updated outside the step's tasks, with no override for Step 7 |
-| F-4 | standard_violation | flag | Open | The `standards.md` header still says the app is built up to step 6 |
-| F-5 | unstandardized_pattern | flag | Open | No rule says what Results shows when all 25 are answered but there is no Result |
-| F-6 | standard_violation | flag | Open | ADR-0013 says `report_helpers.py` does not weight, but `coverage()` multiplies score by weight |
-| F-7 | unstandardized_pattern | flag | Open | The exports will depend on the database keeping JSON key order, and no rule says so |
+| F-1 | unstandardized_pattern | flag | Fixed | The scoring call is in a new `scoring.py`, but CO-3, CO-6 and the design name the view |
+| F-2 | standard_violation | flag | Fixed | Step 4 smoke assertions were removed, and no override is recorded |
+| F-3 | standard_violation | flag | Fixed | `schema.md` and install statuses were updated outside the step's tasks, with no override for Step 7 |
+| F-4 | standard_violation | flag | Fixed | The `standards.md` header still says the app is built up to step 6 |
+| F-5 | unstandardized_pattern | flag | Fixed | No rule says what Results shows when all 25 are answered but there is no Result |
+| F-6 | standard_violation | flag | Fixed | ADR-0013 says `report_helpers.py` does not weight, but `coverage()` multiplies score by weight |
+| F-7 | unstandardized_pattern | flag | Fixed | The exports will depend on the database keeping JSON key order, and no rule says so |
 
 ## Findings
 
 ### F-1 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/scoring.py` (whole file). `csflite/assessments/views.py`, `_complete()`. Plan task T-52.
 - Decision: A new module sits between the views and `tools/assess_helpers.py`. It sorts the rows, takes names from the lookup, calls the two scoring functions and saves the Result. `views.py` calls `score()` and does not import `assess_helpers`.
 - Rule checked: CO-3 in `docs/specs/standards.md` says "Views MUST import and call it in-process" and bans "a service wrapper". CO-6 says "the view MUST sort rows". Design §5 says "no service abstraction. The view imports the module". The code has no HTTP boundary and no second scoring implementation. No rule says whether a shared helper module counts as part of the view.
 - Why it matters: The Step 10 import also needs to score, so this is likely to become the pattern. Read literally, CO-3 is a MUST rule, and this finding would then be severity block.
 - Recommendation: The architect decides whether one shared in-process module is allowed. If yes, say so in CO-3 and CO-6. If no, move the code into the views. Note for Step 10: `score()` builds its rows from the lookup only, so it would drop an unknown ID and never pass it to the scoring guard (CO-5, INV-2).
+- Resolution: Fixed in commit 7b29d6f. Architect decision, 2026-12-30.
 
 ### F-2 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `tests/container/smoke.py`, `step_4()`
 - Decision: Four Step 4 assertions were removed or replaced. These are the placeholders on Results, the disabled export buttons, the banner in local mode and the banner in public mode. A new "not finished" assertion replaces the first one. The `mocked` list is still defined there.
 - Rule checked: `AGENTS.md`, "What you must never change", says "Any check or check result". The T-38 check runs `smoke.py 4`. `standards-gaps.md` §7 records the Step 6 removal of a `step_4()` assertion (CHK-0017 F-2), and has no entry for this one. The T-37 check, which expects the dash placeholders, also no longer holds. The plan also says `smoke.py` "is not a locked test" (CHK-0010 F-7), so the two records point different ways.
 - Why it matters: An earlier step's demo now proves less than it did when it was marked done.
 - Recommendation: The architect decides whether to accept the edit. If accepted, record it in `standards-gaps.md` §7. Also settle whether `smoke.py` assertions count as checks.
+- Resolution: Recorded in `standards-gaps.md` section 7 (commit 7b29d6f). Architect decision, 2026-12-30.
 
 ### F-3 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/schema.md` line 13. `docs/specs/standards.md`, rows CO-3, CO-6, INV-7, INV-8, INV-21, INV-22, INV-33, INV-34 and the §7 counts.
 - Decision: The step updates the `schema.md` build banner and the install statuses.
 - Rule checked: `AGENTS.md` allows changes to `docs/` files only as the approved plan lists them. The plan lists `schema.md` for T-39 only. It lists `standards.md` for T-48, but T-48 is "Record decisions". `standards.md` §7 says install status is updated at the end of each step (CHK-0015 F-6). The override in `standards-gaps.md` §7 for this same conflict names Step 6 only.
 - Why it matters: The two rules still cannot both be met without a recorded override or a plan change.
 - Recommendation: The architect records an override for Step 7, or decides on a standing rule for end-of-step record updates.
+- Resolution: Recorded in `standards-gaps.md` section 7 (commit 7b29d6f). Architect decision, 2026-12-30.
 
 ### F-4 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` line 13
 - Decision: The header still reads "built up to step 6 (saving answers). Install status is current at the end of step 6." The rows below now describe Step 7. The `date` field in `standards.md`, `standards-gaps.md` and `schema.md` is still 2026-12-29, although each now records 2026-12-30 work or Step 7.
 - Rule checked: `standards.md` §7, install status is updated at the end of each step. The header now disagrees with the rows and the code.
 - Why it matters: A reader cannot tell which step the statuses are current for.
 - Recommendation: Update the header line to step 7, and the dates.
+- Resolution: Fixed in commit 7b29d6f. Architect decision, 2026-12-30.
 
 ### F-5 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/templates/assessments/unfinished.html`, the branch with no blanks. `views.py`, `_first_unanswered()` and `results()`.
 - Decision: If all 25 are answered but no Result exists, the screen says the assessment is not finished. It says all questions are answered and links to the last section. This happens when the last section is saved first.
 - Rule checked: INV-33 and F-11 in `standards.md` say the screen links "to the first section with a blank". Neither covers the case with no blank.
 - Why it matters: It is a real state in the assessment lifecycle. The behavior is set only by the code and one test.
 - Recommendation: The architect confirms the behavior and adds one sentence to INV-33 or F-11.
+- Resolution: Fixed in commit 7b29d6f. Architect decision, 2026-12-30.
 
 ### F-6 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `tools/report_helpers.py`, `coverage()`
 - Decision: Earned weight is computed as `score * weight` for each row, then summed.
 - Rule checked: ADR-0013 says the module "sums raw, unformatted values" and "does not score, weight or round a response". Plan T-53 asks for "earned weight ÷ total weight". The rows hold `score × weight` only as a rounded string (`assessment_score`), so the code multiplies again.
 - Why it matters: The record and the code disagree in wording. ADR-0013 also asks reviewers to check that this module only sums. I do not read this as a second scoring implementation, because it takes `score` and `weight` as `assess_helpers.py` returned them.
 - Recommendation: The architect confirms the multiplication is reporting, and amends the ADR-0013 or CO-3 wording to allow it.
+- Resolution: Fixed in commit 7b29d6f. Architect decision, 2026-12-30.
 
 ### F-7 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/models.py`, `Result.assessment_json` and `heatmap_json`. `tests/web/test_result_model.py`, `test_json_keeps_the_column_order`.
 - Decision: The scored rows are stored as JSON objects. `write_to_csv()` takes the CSV columns from the key order of the first row. So the Step 8 exports will depend on the database returning keys in the order saved.
 - Rule checked: No rule covers this. INV-9 requires byte-identical exports, and CO-13 requires `write_to_csv()`. SQLite keeps the order. PostgreSQL, planned for Phase 7 (ADR-0011), does not keep key order in the `jsonb` type that Django uses for `JSONField`.
 - Why it matters: Past Results cannot be rewritten (INV-8), and a move to PostgreSQL could change their export column order.
 - Recommendation: The architect decides where column order is fixed, for example in the export code in Step 8 or in the stored layout. Record it before Phase 7.
+- Resolution: Fixed in commit 7b29d6f. Architect decision, 2026-12-30.
 
 ## What was checked
 

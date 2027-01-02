@@ -15,48 +15,52 @@ The verdict is findings: one block and three flags. The most important is F-1. T
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | standard_violation | block | Open | INV-36 puts the import's note-length check in the model, but CO-5 (MUST) says intake validation lives in the import view. INV-35 does it there |
-| F-2 | missing_required_element | flag | Open | INV-4's new "`update()` and `bulk_create()` MUST NOT write Responses" clause has no enforcement mechanism |
-| F-3 | unstandardized_pattern | flag | Open | INV-33 as amended does not say whether Next on the last section of an unchanged completed assessment writes a new Result |
-| F-4 | missing_required_element | flag | Open | Schema M-2 still says `completed_at` is "Empty until completed". The code now also clears it when an assessment is reopened |
+| F-1 | standard_violation | block | Fixed | INV-36 puts the import's note-length check in the model, but CO-5 (MUST) says intake validation lives in the import view. INV-35 does it there |
+| F-2 | missing_required_element | flag | Fixed | INV-4's new "`update()` and `bulk_create()` MUST NOT write Responses" clause has no enforcement mechanism |
+| F-3 | unstandardized_pattern | flag | Fixed | INV-33 as amended does not say whether Next on the last section of an unchanged completed assessment writes a new Result |
+| F-4 | missing_required_element | flag | Fixed | Schema M-2 still says `completed_at` is "Empty until completed". The code now also clears it when an assessment is reopened |
 
 ## Findings
 
 ### F-1 — standard_violation — block
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` INV-36 (line 119). The diff, lines 230 and 66 (`NOTES_MAX` comment in `csflite/assessments/models.py`: "so the form and the Step 10 import share it").
 - Decision: INV-36 says every route that writes notes MUST check the limit: "the section screens in the Django form (CO-5), and the CSV import (step 10), which saves through the model". So the import route's only stated check is the model validator. INV-36 also says "A rejected note MUST save nothing from that section". An import has no sections.
 - Rule checked: CO-5 in `standards.md` says "Intake validation MUST live in the Django form and the import view". INV-35 says the import checks the name "in the import view". The architect's F-5 decision, as the caller reports it, was "like INV-35 does for the name". CHK-0017 F-4 noted that the model layer is neither intake nor scoring. The architect approved model validation for INV-4 "in addition to" the CO-5 check, not in place of it.
 - Why it matters: Step 10 will build the import from this text. If the model is the only check, a long note fails only at save time. That error has to be caught inside the transaction, or the import breaks INV-2 ("A rejected import MUST leave no assessment row"). It also loses the per-note error message that intake validation gives.
 - Recommendation: The architect decides one of two things. Either the import view checks note length itself, like INV-35, with the model as a second line. Or CO-5 is amended to allow model-layer intake checks. Either way, say what a rejected note means for an import, for example that no assessment row is created and the error names the subcategory.
+- Resolution: Fixed in commit 01dfc90. Architect decision, 2026-12-29.
 
 ### F-2 — missing_required_element — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` INV-4 (line 82), the enforcement mechanism column.
 - Decision: The mechanism adds two new MUST clauses. "Every route, the step 10 import included, MUST write Responses through `save()`." "Queryset `update()` and `bulk_create()` MUST NOT write Responses." The listed tests (`tests/web/test_response_model.py`, `tests/web/test_answers.py`) check the validator. They do not detect a write that skips `save()`.
 - Rule checked: The `standards.md` §2 preamble (line 71) says invariants "Each needs a mechanism and a locus, or it is a wish". That line has no strength word, so this is a flag. The architect's F-4 decision covers the `save()` mechanism and the step 10 import. The broader "every route" and the ban on `update()` and `bulk_create()` follow from it, but nothing enforces them.
 - Why it matters: A later step could use `bulk_create()` for speed, and no check would fail. INV-4 would then be skipped without anyone seeing it. The row says `installed` without qualification.
 - Recommendation: The architect decides whether to add a mechanism, such as a test or reviewer check that finds `Response.objects.update(` or `bulk_create(` in application code, or to mark this clause as *mechanism proposed*.
+- Resolution: Fixed in commit 5e0c5b3 and 01dfc90. Architect decision, 2026-12-29.
 
 ### F-3 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` INV-33 (line 128), the CHK-0017 F-3 amendment.
 - Decision: The amendment says "Saving a section with nothing changed MUST NOT change the status or `completed_at`". The unamended text still says "Next on the last section with all 25 answered MUST set `completed`, set `completed_at` and write one Result". A completed assessment walked through with nothing changed meets both conditions on its last section.
 - Rule checked: INV-33 in `standards.md`. Neither clause says which one wins on that path. CHK-0017 F-3 raised this case ("leads to a new Result"). The amendment fixes the status but does not say anything about the Result.
 - Why it matters: Step 7 builds completion next. Read literally, an unchanged walk-through still writes a new Result. That is the outcome F-3 was meant to stop. Step 7 would have to choose a reading itself.
 - Recommendation: Before Step 7, the architect states whether Next on the last section of a completed, unchanged assessment writes a Result. Record it in INV-33.
+- Resolution: Fixed in commit 01dfc90. Architect decision, 2026-12-29.
 
 ### F-4 — missing_required_element — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/schema.md` M-2, the `completed_at` row (line 78): "Empty until completed".
 - Decision: `_save()` in `csflite/assessments/views.py` (lines 214 to 217) sets `completed_at` to `None` when a changed answer or note reopens a completed assessment. INV-33 now requires that. The schema note was not updated. The standards-gaps §7 entry for CHK-0017 F-1 lists only the M-3 banner and the notes limit as `schema.md` edits.
 - Rule checked: No rule ID covers this. The reviewer instructions ("What you read", item 6) say to report it when a record and the code disagree.
 - Why it matters: A reader of the schema would expect `completed_at` to stay set once an assessment is first finished. The code and INV-33 now clear it on reopen.
 - Recommendation: The architect decides whether to change the M-2 note, for example to "Empty until completed. Cleared on reopen (INV-33)", and record it as a review fix in standards-gaps §7.
+- Resolution: Fixed in commit 01dfc90. Architect decision, 2026-12-29.
 
 ## What was checked
 

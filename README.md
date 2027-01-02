@@ -165,7 +165,9 @@ This is not a maturity assessment framework. We measure **existence**, not **exc
 - **Dependency Management:** Poetry
 - **Testing:** pytest
 - **Code Quality:** Black (formatting), Ruff (linting), Bandit (security)
-- **Data:** CSV/JSON
+- **Web application:** Django, served by Gunicorn
+- **Data:** SQLite and evidence files on your own disk. CSV import and export
+- **Delivery:** Docker container
 - **Claude Code:** Latest — AI-assisted spec execution
 
 ---

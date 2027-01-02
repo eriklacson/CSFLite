@@ -13,7 +13,7 @@ stack_ref: docs/specs/architecture.md §3
 > **Mode.** `build` = rules to enforce. The Phase 4 web application is built up to step 13 (the CLI is deleted and the docs describe the web app). Install status is current at the end of step 13.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` · `UNVERIFIED`
 > **Status in this file.** `CONFIRMED` = the sources state the rule and how it is checked. `PARTIAL` = the sources state the rule, but not how it is checked, or part of it is open. `UNSPECIFIED` = the sources say nothing. `UNVERIFIED` = stated, but it cannot be checked from the repository.
-> **Install status.** `unbuilt` → `installed` → `proven` (fired on a real regression and held). Only `proven` validates the control.
+> **Install status.** `unbuilt` → `installed` → `proven` (fired on a real regression and held). Only `proven` validates the control. `retired` marks a rule that no longer applies.
 > **Locus.** `[G]` generator governance · `[P]` pipeline gate · `[R]` assisted remediation. A rule with no locus does not survive regeneration.
 > **Strength.** **MUST** = required. A violation fails review. **SHOULD** = expected. A deviation needs a written reason. **MAY** = allowed.
 > **Derivation.** Every rule cites its source in Evidence. A rule no source contains is marked **Proposed (not derived)** with a one-line reason. Once the architect approves it, it is marked **Approved (not derived, architect 2026-10-24)** and keeps its reason. A check no source names is marked *mechanism proposed*.

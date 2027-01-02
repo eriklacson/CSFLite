@@ -21,7 +21,7 @@ We welcome contributions but ask that you open an issue to discuss significant c
 | Software | Version | Purpose |
 |----------|---------|---------|
 | Python | 3.12+ | Runtime |
-| Poetry | Latest | Dependency management |
+| Poetry | 2.4.3 | Dependency management |
 | Git | Any | Version control |
 | Docker with Compose | Any recent | Running the application |
 
@@ -40,6 +40,7 @@ poetry run pre-commit install
 poetry run pytest
 poetry run black --check .
 poetry run ruff check .
+poetry run python tests/ci/check_rules.py all
 ```
 
 To run the application itself, follow [Getting Started](GETTING_STARTED.md).
@@ -190,12 +191,13 @@ Open an issue with:
 
 ### Before Submitting
 
-1. **Branch from `master`** — Use a descriptive branch name: `fix/governance-scoring`, `feat/soc2-crosswalk`, `docs/fix-getting-started-links`
+1. **Branch from `master`** — Name it as [BRANCHING.md](../BRANCHING.md) says: `fix/governance-scoring`, `feat/soc2-crosswalk`, `doc/getting-started-links`
 2. **Run all checks locally:**
    ```bash
    poetry run black --check .
    poetry run ruff check .
    poetry run bandit -r . -x .venv,venv,build,dist,docs,migrations --severity-level high
+   poetry run python tests/ci/check_rules.py all
    poetry run pytest
    ```
 3. **Write or update tests** for any code changes

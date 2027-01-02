@@ -86,7 +86,7 @@ The web app does not include them yet. Both are planned for Phase 5 as collected
 
 ### Doc templates
 
-`docs/specs/templates/` holds blank templates (`architecture`, `schema`, `routes`, `integrations`, `standards`). Use them as the structure when writing repo-specific architecture docs for CSFLite. Fill them for this repo's context. Tenancy is a later phase, not Phase 4, so mark tenant rows `n/a` rather than inventing them. ADR-0009 and `schema.md` still describe tenant-ready tables; see `docs/specs/standards-gaps.md` G-1.
+`docs/specs/templates/` holds blank templates (`architecture`, `schema`, `routes`, `integrations`, `standards`). Use them as the structure when writing repo-specific architecture docs for CSFLite. Fill them for this repo's context. Tenancy is a later phase, not Phase 4, so mark tenant rows `n/a` rather than inventing them. Phase 4 tables carry no tenancy fields (`docs/specs/standards.md` INV-34).
 
 ### Records
 

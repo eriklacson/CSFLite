@@ -232,7 +232,7 @@ CSFLite/
 ### Boundary Rules
 
 - Scoring lives only in `tools/assess_helpers.py`. Views call it in process. There is no second implementation, including in JavaScript
-- `tools/` modules do not import from `csflite/`
+- `tools/` holds the shared modules that `csflite/` calls
 - `tests/` mirrors `tools/`: each `tools/x.py` has a `tests/test_x.py`. Web tests live in `tests/web/`
 - `data/` files are reference data, not generated output. They are version-controlled and change only through deliberate maintainer action
 - Organization data is stored under `/data` in the container (`./var` on the host), never under `data/`

@@ -4,6 +4,8 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Commands
 
+Ruff also enforces `TID251` (banned-api): no imports of `boto3` or `tools.governance_check`.
+
 ```bash
 # Install dependencies
 poetry install --with dev
@@ -22,6 +24,9 @@ poetry run black --check .  # check without modifying
 # Lint
 poetry run ruff check .
 
+# Code rule checks (also run in CI)
+poetry run python tests/ci/check_rules.py all
+
 # Security scan (HIGH severity only)
 poetry run bandit -r . -x .venv,venv,build,dist,docs,migrations --severity-level high
 
@@ -29,7 +34,7 @@ poetry run bandit -r . -x .venv,venv,build,dist,docs,migrations --severity-level
 poetry run pre-commit install
 ```
 
-CI runs Black → Ruff → Bandit → pytest in sequence on Python 3.12. pytest runs with `--maxfail=1` (stops at first failure). Ruff selects rules `E, F, B, I, S, PT` (S = security lints, PT = pytest style); `E501` is ignored. Bandit skips `B101` (assert statements).
+CI runs Black → Ruff → Bandit → the code rule checks → pytest in sequence on Python 3.12. pytest runs with `--maxfail=1` (stops at first failure). Ruff selects rules `E, F, B, I, S, PT, TID251` (S = security lints, PT = pytest style); `E501` is ignored. Bandit skips `B101` (assert statements).
 
 ## Branch naming
 

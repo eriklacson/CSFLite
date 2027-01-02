@@ -871,6 +871,100 @@ def step_10():
         stop(env)
 
 
+def step_e2e():
+    """Every section, evidence, results and exports in one fresh container, then public mode (T-80)."""
+    key = secrets.token_urlsafe(50)
+    password = f"canary-{secrets.token_hex(16)}"
+    canary = f"canary-{secrets.token_hex(8)}"
+    rows = lookup_rows()
+    functions = list(dict.fromkeys(r["csf_function"] for r in rows))
+    fixtures = PROJECT_ROOT / "tests" / "fixtures" / "golden"
+    with open(fixtures / "governance_checklist.csv", encoding="utf-8") as f:
+        golden = {r["csf_subcategory_id"]: r["response"] for r in csv.DictReader(f)}
+    sid = rows[0]["csf_subcategory_id"]
+    pdf = b"%PDF-1.4 smoke evidence\n"
+    env = {"CSFLITE_SECRET_KEY": key}
+    db = DATA_DIR / "csflite.db"
+
+    def diff_exports(browser, aid, https):
+        for name in ("governance_assessment.csv", "governance_heatmap.csv"):
+            _, _, text = browser.send("GET", f"/assessments/{aid}/export/{name}", https=https)
+            check(text.encode() == (fixtures / name).read_bytes(), f"{name} is the same as the fixture")
+
+    print("e2e: migrations")
+    compose("run", "--rm", "--no-deps", SERVICE, "python", "manage.py", "migrate", env=env, timeout=300)
+    stop({})
+
+    print("e2e: local mode, a whole assessment")
+    run_container(env)
+    browser = Browser(8000)
+    try:
+        check_image_and_logs(env)
+        uid = compose("exec", "-T", SERVICE, "id", "-u", env=env).stdout.strip()
+        check(uid not in ("", "0"), f"the app runs as a non-root user (uid {uid})")
+        aid = create_assessment(browser, f"{canary}-org")
+        for n, fn in enumerate(functions, 1):
+            status, _, _ = browser.send("GET", f"/assessments/{aid}/section/{n}", https=False)
+            check(status == 200, f"the {fn} section opens")
+        status, _, body = browser.send(
+            "POST",
+            f"/assessments/{aid}/section/1",
+            {"attach": sid},
+            https=False,
+            files={f"file-{sid}": (f"{canary}.pdf", pdf)},
+        )
+        found = re.search(rf'href="(/assessments/{aid}/evidence/[0-9a-f-]{{36}})"', body)
+        check(status == 200 and found is not None, "the evidence file is attached")
+        link = found[1]
+        location = answer_all(browser, aid, rows, golden)
+        check(location == f"/assessments/{aid}/results", "the last section lands on the Results screen")
+        status, _, body = browser.send("GET", location, https=False)
+        check(status == 200 and coverage_on(body) is not None, "Results shows the coverage figure")
+        _, _, got = browser.send("GET", link, https=False)
+        check(got.encode() == pdf, "the evidence file downloads with the same content")
+        diff_exports(browser, aid, https=False)
+
+        print("e2e: a forced error")
+        aside = db.with_suffix(".aside")
+        db.rename(aside)  # SQLite then opens a new, empty database, so the next query fails.
+        try:
+            status, _, body = browser.send("GET", "/", https=False)
+            check(status == 500 and "Something went wrong." in body, "a forced error shows the plain page")
+            check("Traceback" not in body and "no such table" not in body, "the page has no stack trace or detail")
+            status, body = get(8000, "/healthz")
+            check(status == 200 and body.strip() == "ok", "/healthz still answers ok")
+        finally:
+            db.unlink(missing_ok=True)
+            aside.rename(db)
+        logs = container_logs(env)
+        check("no such table" in logs, "the error is in the container log")
+        check(canary not in logs, "the organization name and filename are not in the logs")
+    finally:
+        stop(env)
+
+    print("e2e: public mode, login and logout")
+    public = {"CSFLITE_SECRET_KEY": key, "CSFLITE_PUBLIC": "true", "CSFLITE_PASSWORD": password}
+    run_container(public)
+    browser = Browser(8000)
+    try:
+        results = f"/assessments/{aid}/results"
+        status, headers, _ = browser.send("GET", results)
+        check(status == 302 and header(headers, "Location") == "/login", "Results needs the login")
+        browser.send("GET", "/login")
+        status, _, _ = browser.send("POST", "/login", {"password": password})
+        check(status == 302, "the password signs in")
+        status, _, body = browser.send("GET", results)
+        check(status == 200 and coverage_on(body) is not None, "signed in, Results opens")
+        diff_exports(browser, aid, https=True)
+        status, headers, _ = browser.send("POST", "/logout", {})
+        check(status == 302 and header(headers, "Location") == "/login", "logout returns to /login")
+        status, headers, _ = browser.send("GET", results)
+        check(status == 302 and header(headers, "Location") == "/login", "after logout, Results needs the login")
+        check(password not in container_logs(public), "the password is not in the logs")
+    finally:
+        stop(public)
+
+
 STEPS = {
     "2": step_2,
     "3": step_3,
@@ -881,6 +975,7 @@ STEPS = {
     "8": step_8,
     "9": step_9,
     "10": step_10,
+    "e2e": step_e2e,
 }
 
 

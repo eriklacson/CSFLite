@@ -1,108 +1,99 @@
 # Getting Started with CSFLite
 
-Welcome to CSFLite! This guide will help you run your first governance baseline assessment.
+This guide takes you from a fresh clone to your first coverage result.
 
-## What You'll Accomplish
-
-By the end of this guide, you'll have:
-- ✅ Installed all required dependencies
-- ✅ Completed a governance questionnaire for your organization
-- ✅ Generated a scored governance assessment with gap analysis
-- ✅ Produced a coverage heatmap showing priority areas
+CSFLite is a web application that you run yourself, in a container.
 
 ---
 
-## Prerequisites
+## What You Need
 
-### Required Software
+| Software | Purpose |
+|----------|---------|
+| Git | Get the code |
+| Docker with Compose | Run the application |
 
-| Software | Version | Check Command | Purpose |
-|----------|---------|---------------|---------|
-| **Python** | 3.12+ | `python --version` | Core runtime |
-| **Poetry** | Latest | `poetry --version` | Dependency management |
-| **Git** | Any | `git --version` | Version control |
-
-### System Requirements
-
-- **Operating System**: Linux, macOS, or Windows with WSL2
-- **Disk Space**: 500MB+ available
+You do not need Python on your machine. Any Linux, macOS, or Windows with WSL2 works.
 
 ---
 
-## Installation
+## Run CSFLite on Your Machine
 
-### Step 1: Clone the Repository
+### Step 1: Get the code
 
 ```bash
 git clone https://github.com/eriklacson/CSFLite.git
 cd CSFLite
 ```
 
-### Step 2: Install Python Dependencies
+### Step 2: Create your `.env` file
 
 ```bash
-# Install dependencies
-poetry install
-
-# Activate the virtual environment
-poetry shell
+cp .env.example .env
 ```
 
-**Expected output:**
-```
-Installing dependencies from lock file
-...
-Installing the current project: csflite (0.1.0)
-```
-
-### Step 3: Verify Installation
+Open `.env` and set `CSFLITE_SECRET_KEY` to a long random value. This command makes one:
 
 ```bash
-# Confirm tools are importable
-poetry run python -c "import tools.global_helpers; print('CSFLite ready.')"
+openssl rand -hex 32
 ```
+
+Leave the other lines empty. Do not commit `.env`.
+
+### Step 3: Create the data folder
+
+```bash
+mkdir -p var
+```
+
+On Linux, the application runs as user 10001 and must be able to write to this folder:
+
+```bash
+sudo chown 10001:10001 var
+```
+
+### Step 4: Create the database
+
+This is the migrate step. It creates the database tables.
+
+```bash
+docker compose run --rm csflite python manage.py migrate
+```
+
+The first run builds the image, so it takes a few minutes.
+
+### Step 5: Start the application
+
+```bash
+docker compose up -d
+```
+
+Open <http://localhost:8000>. There is no login on your own machine.
+
+To use another port, set `PORT` in `.env`.
+
+### Stop and start
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+Your data stays in `./var`.
 
 ---
 
-## Configuration
+## Your First Assessment
 
-### Directory Structure
+CSFLite answers one question: **do your core cybersecurity capabilities exist at all?** This is a coverage assessment, not a maturity model.
 
-```
-CSFLite/
-├── config/          # Configuration files (paths, settings)
-├── data/            # Reference data & CSF mappings
-│   └── csf_lookup.csv
-├── docs/
-│   ├── specs/       # Spec brief, ADRs, Phase 4 design
-│   ├── reference/   # CSFLite framework reference docs (includes crosswalks: SOC 2, HIPAA, SP 800-53)
-│   ├── soc2/        # SOC 2 readiness deliverables
-│   └── hipaa/       # HIPAA readiness deliverables
-├── templates/       # Input templates for assessments
-├── output/          # Final assessment reports (generated)
-└── tools/           # Python assessment scripts
-```
+### Step 1: Start
 
-### Create Output Directory
+Click **Start a new assessment**. Enter the organization name and click **Begin assessment**.
 
-```bash
-mkdir -p output
-```
+### Step 2: Answer the questions
 
----
-
-## Your First Governance Assessment
-
-CSFLite's governance assessment answers a fundamental question: **do your core cybersecurity capabilities exist at all?** This is a coverage assessment, not a maturity model. A "Yes" means the capability exists in an intentional, repeatable form and you can show evidence for it.
-
-### Step 1: Prepare Your Governance Checklist
-
-```bash
-# Copy the governance template to your working file
-cp templates/governance_checks_template.csv templates/my_governance.csv
-```
-
-Open `templates/my_governance.csv` in a spreadsheet editor or text editor. For each subcategory, fill in the `response` column with one of:
+There is one screen for each CSF Function, with 25 questions in total.
 
 | Response | Meaning | Score |
 |----------|---------|-------|
@@ -110,76 +101,90 @@ Open `templates/my_governance.csv` in a spreadsheet editor or text editor. For e
 | **Partial** | Some elements exist, or evidence is missing, or it covers only part of the scope | 0.5 |
 | **No** | Capability does not exist, or nothing can be shown | 0.0 |
 
-A "Yes" needs evidence. For backups, recovery procedures and the incident response plan, that evidence must include a successful test or exercise from the last 12 months. For everything else, a test is not required.
+A "Yes" needs evidence. For backups, recovery procedures and the incident response plan, that evidence must include a successful test or exercise from the last 12 months.
 
-The checklist covers all 25 CSFLite subcategories across six CSF Functions:
+Each question shows the evidence that would support a "Yes". You can add notes and attach files. Attached files do not change the score.
 
-- **GOVERN** — Policy, roles, risk management, supply chain
-- **IDENTIFY** — Asset inventories, vulnerability management, risk prioritization
-- **PROTECT** — Access control, data protection, backups, network security
-- **DETECT** — Network monitoring, endpoint monitoring, alert analysis, incident declaration
-- **RESPOND** — Incident response, notification, containment, eradication
-- **RECOVER** — Recovery execution, recovery communication
+Allowed file types are `pdf`, `png`, `jpg`, `jpeg`, `docx`, `xlsx`, `pptx`, `csv` and `txt`. Each file can be up to 25 MB.
 
-Each item includes an evidence column describing what documentation or artifacts would support a "Yes" response.
+### Step 3: Read the results
 
-### Step 2: Run the Governance Assessment
+On the last screen, click **View results**. The Results screen shows:
+
+- Weighted coverage as a percentage
+- How many gaps are high, medium or none
+- Coverage for each CSF Function
+- A gap heatmap, where darker means a larger weighted gap
+
+### Step 4: Export
+
+Click the export buttons to download two files.
+
+| File | What it holds |
+|------|---------------|
+| `governance_assessment.csv` | Each answer with its weight, score, gap and recommendation |
+| `governance_heatmap.csv` | Each subcategory with its severity and gap |
+
+The exports do not include notes or evidence files.
+
+### Step 5: Address gaps
+
+Each row in `governance_assessment.csv` has a `recommendation`. For step-by-step guidance, see [`docs/reference/manual_remediation.md`](reference/manual_remediation.md).
+
+### Import a checklist instead
+
+If you already filled in a checklist CSV, click **Import a CSV**. The format is [`templates/governance_checks_template.csv`](../templates/governance_checks_template.csv). All 25 rows must be answered `Yes`, `Partial` or `No`.
+
+---
+
+## Run CSFLite on a Network
+
+Only do this if other machines need to reach the application. You provide the server, the TLS proxy and the backups. CSFLite ships no template for this.
+
+### What you need
+
+- A TLS proxy in front of the container. The proxy handles HTTPS.
+- A disk that survives restarts, for `./var`.
+
+### Settings
+
+Set these in `.env`:
+
+```
+CSFLITE_PUBLIC=true
+CSFLITE_PASSWORD=a-long-password-of-your-own
+CSFLITE_ALLOWED_HOSTS=csflite.example.com
+```
+
+Then restart:
 
 ```bash
-python tools/governance_check.py \
-  --governance_checklist templates/my_governance.csv \
-  --governance_assessment_csv output/governance_assessment.csv \
-  --governance_heatmap output/governance_heatmap.csv
+docker compose up -d
 ```
 
-**Expected output:**
-```
-reading CSF lookup from: ../data/csf_lookup.csv
-reading governance checklist from: templates/my_governance.csv
-generating governance assessment...
-Governance assessment written to: output/governance_assessment.csv
-Governance assessment heatmap written to: output/governance_heatmap.csv
-```
+### Proxy rules
 
-### Step 3: Review Your Results
+- Send requests to port 8000. The shipped `docker-compose.yml` publishes it on `127.0.0.1` only, so run the proxy on the same machine or change the port mapping.
+- Keep the original `Host` header.
+- Set `X-Forwarded-Proto: https`.
+- Do not let anyone reach the container without going through the proxy.
 
-**Governance Assessment** (`output/governance_assessment.csv`):
+In public mode every page needs the password. Plain HTTP is redirected to HTTPS.
 
-| Column | Description |
-|--------|-------------|
-| `csf_subcategory_id` | NIST CSF subcategory identifier |
-| `csf_subcategory_name` | Human-readable subcategory name |
-| `response` | Your Yes/Partial/No response |
-| `weight` | Relative importance weight |
-| `assessment_score` | Weighted score (response × weight) |
-| `gap_score` | Weighted gap (weight − assessment_score) |
-| `recommendation` | Suggested remediation action |
+---
 
-**Governance Heatmap** (`output/governance_heatmap.csv`):
+## Back Up and Upgrade
 
-| Column | Description |
-|--------|-------------|
-| `csf_subcategory_id` | NIST CSF subcategory identifier |
-| `severity` | Coverage severity: `high` (absent), `medium` (partial), or `none` (covered) |
-| `gap_score` | Size of the gap |
+**Back up** the whole `./var` folder. Stop the application first. The folder holds confidential data.
 
-The heatmap prioritizes your remediation efforts. Severity reflects coverage only: `high` means the control is absent. Within the same severity, a higher `gap_score` means a more heavily weighted subcategory — work those first.
+**Upgrade:**
 
 ```bash
-# View the assessment
-cat output/governance_assessment.csv
-
-# View the heatmap
-cat output/governance_heatmap.csv
-
-# Or open in a spreadsheet application
-open output/governance_assessment.csv  # macOS
-xdg-open output/governance_assessment.csv  # Linux
+git pull
+docker compose build
+docker compose run --rm csflite python manage.py migrate
+docker compose up -d
 ```
-
-### Step 4: Address Gaps
-
-Each row in the assessment output carries a `recommendation`. For step-by-step guidance on every subcategory, see [`docs/reference/manual_remediation.md`](reference/manual_remediation.md).
 
 ---
 
@@ -240,7 +245,7 @@ Open the file and fill in the `response` column (Yes / Partial / No) along with 
 
 ### Step 4: Populate the Gap Analysis Template
 
-Open [`docs/soc2/soc2-gap-analysis-template.md`](soc2/soc2-gap-analysis-template.md) and fill in the **Current State** and **Evidence Assessed** columns for each SOC 2 criterion using your governance assessment output and supplement questionnaire responses. Coverage status and remediation recommendations are pre-populated from the crosswalk.
+Open [`docs/soc2/soc2-gap-analysis-template.md`](soc2/soc2-gap-analysis-template.md) and fill in the **Current State** and **Evidence Assessed** columns for each SOC 2 criterion using your exported `governance_assessment.csv` and supplement questionnaire responses. Coverage status and remediation recommendations are pre-populated from the crosswalk.
 
 ### Step 5: Complete the Executive Summary
 
@@ -292,7 +297,7 @@ Open the file and fill in the `response` column (Yes / Partial / No) along with 
 
 ### Step 4: Populate the Gap Analysis Template
 
-Open [`docs/hipaa/hipaa-gap-analysis-template.md`](hipaa/hipaa-gap-analysis-template.md) and fill in the **Current State** and **Evidence Assessed** columns for each HIPAA standard using your governance assessment output and supplement questionnaire responses. Coverage status and remediation recommendations are pre-populated from the crosswalk.
+Open [`docs/hipaa/hipaa-gap-analysis-template.md`](hipaa/hipaa-gap-analysis-template.md) and fill in the **Current State** and **Evidence Assessed** columns for each HIPAA standard using your exported `governance_assessment.csv` and supplement questionnaire responses. Coverage status and remediation recommendations are pre-populated from the crosswalk.
 
 ### Step 5: Complete the Executive Summary
 
@@ -302,59 +307,38 @@ Open [`docs/hipaa/hipaa-executive-summary-template.md`](hipaa/hipaa-executive-su
 
 ## Troubleshooting
 
-### Common Issues
+| Problem | What to do |
+|---------|------------|
+| The container does not start | Run `docker compose logs`. The error names the setting to fix |
+| `CSFLITE_SECRET_KEY is not set` | Set it in `.env` |
+| Migrate cannot open the database | On Linux, run `sudo chown 10001:10001 var` |
+| A "Something went wrong" page | Run `docker compose logs` |
+| Port 8000 is in use | Set `PORT` in `.env` |
 
-#### "Poetry not found"
+---
 
-```bash
-curl -sSL https://install.python-poetry.org | python3 -
-export PATH="$HOME/.local/bin:$PATH"
-exec $SHELL
-```
+## Change the Reference Data
 
-#### "Module not found" errors
-
-```bash
-# Ensure you're in the Poetry environment
-poetry shell
-
-# Or prefix commands with poetry run
-poetry run python tools/governance_check.py --help
-
-# Clear cache and reinstall
-poetry env remove python
-poetry install
-```
-
-#### "Permission denied" on output
+The subcategories and their weights are in `data/csf_lookup.csv`. The application reads the file when it starts. The file is part of the image, so rebuild after an edit:
 
 ```bash
-mkdir -p output
-chmod -R 755 output/
+docker compose build
+docker compose up -d
 ```
+
+Old results do not change. New assessments use the new weights.
+
+To use a file outside the image, put it in `./var` and set `CSFLITE_CSF_LOOKUP=/data/your-file.csv`.
 
 ---
 
 ## Explore Further
 
-### Reference Documentation
-
 - [`docs/reference/top_25_sub_categories.md`](reference/top_25_sub_categories.md) — Subcategory definitions and selection rationale
 - [`docs/reference/manual_remediation.md`](reference/manual_remediation.md) — Step-by-step remediation for all 25 subcategories
-### Customize Your Assessments
 
-- **Adjust weights**: Edit `data/csf_lookup.csv` to change subcategory weights
-- **Change the subcategory set**: Edit `data/csf_lookup.csv` first. The CLI rejects any checklist row whose ID is not in the lookup
+For questions or issues, open an issue on GitHub.
 
 ---
 
-## Getting Help
-
-This project is in early development. For questions or issues:
-1. Check existing documentation in `docs/`
-2. Review the troubleshooting section above
-3. Open an issue on GitHub
-
----
-
-*Last updated: 2026-10-18*
+*Last updated: 2027-01-02*

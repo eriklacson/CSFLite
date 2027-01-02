@@ -4,6 +4,8 @@
 
 CSFLite is a governance assessment framework built on 25 curated NIST CSF 2.0 subcategories. It answers a single question: **Do these security controls exist at all?**
 
+CSFLite is a web application that you run yourself, in a container. Your data stays on machines you control.
+
 This is not a compliance tool. CSFLite measures coverage existence before maturity, giving resource-constrained organizations a structured baseline without enterprise overhead. Crosswalk reference documents for SOC 2, HIPAA, and SP 800-53 are provided for structured starting points for external assessment readiness. Scanning and other control enforcements are handled by external projects.
 
 See the [Assessment Philosophy](docs/assessment_philosophy.md) for the full design rationale.
@@ -16,7 +18,8 @@ See the [Assessment Philosophy](docs/assessment_philosophy.md) for the full desi
 
 ### ✅ Working Now
 
-- **Governance assessment pipeline** — Complete end-to-end workflow for manual governance baseline assessment
+- **Web assessment** — Answer the 25 questions in a browser, attach evidence, and see the results
+- **CSV import and export** — Import a filled-in checklist, and export the scored assessment and heatmap
 - **Weighted scoring and heatmaps** — Gap analysis with severity ratings across all CSF Functions
 - **Top 25 subcategory framework** — Curated, validated against NIST CSWP 29
 - **Remediation guidance** — Step-by-step remediation for all 25 subcategories
@@ -32,10 +35,10 @@ See the [Assessment Philosophy](docs/assessment_philosophy.md) for the full desi
 - **Lookup tables** for automation (CSV)
 
 ### Tooling
-- **Governance assessment tool** (`governance_check.py`) — Processes questionnaire responses into scored assessments and heatmaps
+- **Web application** — Questionnaire, evidence uploads, results screen and CSV exports, shipped as a container
 
 ### Templates & Guidance
-- **Governance checklist template** — Pre-built CSV questionnaire for all 25 subcategories
+- **Governance checklist template** — CSV questionnaire for all 25 subcategories, and the import format
 - **Remediation guidance** — Step-by-step actions for each governance gap
 - **SOC 2 crosswalk** — Full mapping of Trust Services Criteria (CC1–CC9, A1, C1) to NIST CSF 2.0 subcategories with coverage ratings
 - **SOC 2 supplement questionnaire** — 28-question CSV covering five gap domains not addressed by the CSFLite 25 (change management, physical access, security awareness, business continuity, data disposal)
@@ -72,9 +75,10 @@ Ready to run your first CSF assessment?
 **→ [Get Started](docs/GETTING_STARTED.md)**
 
 The Getting Started guide walks you through:
-- Installing dependencies (Python 3.12+, Poetry)
-- Running a governance baseline assessment
-- Interpreting your scored results and heatmap
+- Running CSFLite with Docker
+- Completing your first assessment
+- Reading your results and heatmap
+- Running it on a network, behind a TLS proxy
 
 ---
 
@@ -95,8 +99,8 @@ Released under the [MIT License](./LICENSE).
 Contributions are welcome. Please read **[CONTRIBUTING.md](docs/CONTRIBUTING.md)** before submitting a pull request.
 
 **High-value contributions right now:**
-- Bug fixes in the governance pipeline
-- Integration test coverage for governance assessment
+- Bug fixes in the web application
+- Test coverage for edge cases
 - Documentation improvements and compliance crosswalks
 
 This project uses agent-assisted, spec-driven development. See `AGENTS.md` for context and conventions (any coding agent; `CLAUDE.md` imports it), and `docs/specs/` for the spec brief, ADRs, Phase 4 design, and doc templates.
@@ -124,7 +128,7 @@ This is not a maturity assessment framework. We measure **existence**, not **exc
 ## 📚 Documentation
 
 - [Assessment Philosophy](docs/assessment_philosophy.md) — Design rationale and methodology
-- [Getting Started](docs/GETTING_STARTED.md) — Installation and first assessment
+- [Getting Started](docs/GETTING_STARTED.md) — Running CSFLite and your first assessment
 - [Development Roadmap](docs/development_roadmap.md) — Progress tracking and future work
 - [Contributing Guide](docs/CONTRIBUTING.md) — How to contribute effectively
 

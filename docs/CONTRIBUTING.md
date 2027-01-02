@@ -8,7 +8,7 @@ CSFLite is a lean cybersecurity framework for startups and SMEs. Contributions s
 
 ## Project Status
 
-CSFLite is in **alpha** (v0.1.0-alpha). The governance assessment pipeline is functional. Expect breaking changes to data formats, CLI interfaces, and scoring methodology.
+CSFLite is in **alpha** (v0.1.0-alpha). The web application is functional. Expect breaking changes to data formats, screens, and scoring methodology.
 
 We welcome contributions but ask that you open an issue to discuss significant changes before investing time in a pull request.
 
@@ -23,6 +23,7 @@ We welcome contributions but ask that you open an issue to discuss significant c
 | Python | 3.12+ | Runtime |
 | Poetry | Latest | Dependency management |
 | Git | Any | Version control |
+| Docker with Compose | Any recent | Running the application |
 
 ### Setup
 
@@ -41,6 +42,8 @@ poetry run black --check .
 poetry run ruff check .
 ```
 
+To run the application itself, follow [Getting Started](GETTING_STARTED.md).
+
 ---
 
 ## Development Standards
@@ -52,7 +55,7 @@ CSFLite uses automated formatting and linting. Don't fight the tools — let the
 | Tool | Config | Purpose |
 |------|--------|---------|
 | **Black** | `line-length = 120`, `target-version = py312` | Code formatting |
-| **Ruff** | Rules: `E, F, B, I, S, PT` | Linting, import sorting, security, pytest style |
+| **Ruff** | Rules: `E, F, B, I, S, PT, TID251` | Linting, import sorting, security, pytest style |
 | **Bandit** | HIGH severity only | Security scanning |
 | **pytest** | `tests/` directory, `-q --maxfail=1` | Unit tests |
 
@@ -76,7 +79,7 @@ All public functions need docstrings. Use imperative mood: "Read the CSF lookup 
 
 ### Tests
 
-Every new function in `tools/` needs a corresponding test in `tests/`. Follow existing patterns:
+Every new function in `tools/` needs a corresponding test in `tests/`. Web application tests go in `tests/web/`. Follow existing patterns:
 
 ```python
 # tests/test_<module>.py
@@ -102,14 +105,14 @@ poetry run pytest
 
 ```
 CSFLite/
-├── tools/           # Python source — CLI tools and helper modules
-├── tests/           # pytest unit tests (mirrors tools/ structure)
-├── data/            # Reference data — CSF lookups, mappings, scan profiles
-├── templates/       # User-facing input templates (governance questionnaire)
-├── config/          # Runtime configuration (path_config.json)
+├── csflite/         # Django web application (settings, routes, screens, models)
+├── tools/           # Scoring and shared helper modules
+├── tests/           # pytest tests (mirrors tools/; web tests in tests/web/)
+├── data/            # Reference data — csf_lookup.csv
+├── templates/       # CSV templates (governance checklist, supplements)
 ├── docs/            # Documentation
 │   └── reference/   # Framework reference docs (subcategories, mappings, remediation)
-├── output/          # Generated assessment outputs (output/organizations/ is gitignored)
+├── harness/         # Process scripts, plans and reviewers
 └── .github/         # CI workflows
 ```
 
@@ -119,8 +122,9 @@ CSFLite/
 |------|------|-----------------|
 | `data/csf_lookup.csv` | Subcategory weights and recommendations | Yes — affects all scoring |
 | `templates/governance_checks_template.csv` | Governance questionnaire | Yes — changes user-facing assessment |
-| `config/path_config.json` | Centralized path configuration | Yes — breaks tools if misconfigured |
-| `assessment_philosophy.md` | Authoritative methodology document | Requires maintainer approval |
+| `tools/assess_helpers.py` | Scoring and heatmap logic | Yes — see Requires Discussion First |
+| `tests/fixtures/golden/` | Expected export files | Yes — a change means scoring output changed |
+| `docs/assessment_philosophy.md` | Authoritative methodology document | Requires maintainer approval |
 | `docs/reference/csflite-800-53-crosswalk.md` | SP 800-53 assessment method reference | Yes — do not modify control mappings or assessment methods |
 
 ---
@@ -131,11 +135,11 @@ CSFLite/
 
 These are the most impactful things you can contribute right now:
 
-**Bug Fixes** — Especially in the governance pipeline (`tools/governance_check.py`, `tools/assess_helpers.py`).
+**Bug Fixes** — Especially in the web application (`csflite/`).
 
-**Test Coverage** — Integration tests covering the full governance pipeline (questionnaire → scored assessment → heatmap) are missing.
+**Test Coverage** — Edge cases in the screens, the CSV import and evidence uploads.
 
-**Documentation Fixes** — Broken links, inaccurate CLI examples, outdated file references.
+**Documentation Fixes** — Broken links, inaccurate examples, outdated file references.
 
 ### Welcome Contributions
 
@@ -286,4 +290,4 @@ Open a GitHub issue. There's no Slack, Discord, or mailing list yet — the proj
 
 ---
 
-*Last updated: 2026-02-06*
+*Last updated: 2027-01-02*

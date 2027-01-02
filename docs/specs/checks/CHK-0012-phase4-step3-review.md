@@ -15,9 +15,9 @@ The change has findings, all of severity flag. I found no invariant violation. T
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | unstandardized_pattern | flag | Open | No rule or record says how `./var` is created and given to uid 10001. The demo's `migrate` fails on a fresh Linux clone, and the smoke script tests a temporary folder instead of `./var` |
-| F-2 | unstandardized_pattern | flag | Open | The proposed fix edits two locked test files. The T-23 and T-24 checks fail until the architect decides |
-| F-3 | unstandardized_pattern | flag | Open | The login limit uses fixed clock minutes. The §6 rule does not say whether "per minute" means a clock minute or any 60 seconds |
+| F-1 | unstandardized_pattern | flag | Fixed | No rule or record says how `./var` is created and given to uid 10001. The demo's `migrate` fails on a fresh Linux clone, and the smoke script tests a temporary folder instead of `./var` |
+| F-2 | unstandardized_pattern | flag | Fixed | The proposed fix edits two locked test files. The T-23 and T-24 checks fail until the architect decides |
+| F-3 | unstandardized_pattern | flag | Accepted | The login limit uses fixed clock minutes. The §6 rule does not say whether "per minute" means a clock minute or any 60 seconds |
 | F-4 | missing_required_element | flag | Open | `schema.md` §3 still says the session backend is UNSPECIFIED. The code now stores sessions in the database and adds the `django_session` table |
 | F-5 | unstandardized_pattern | flag | Open | T-25 settings were built during T-23. T-23's locked tests depend on T-25 work, which breaks the "tasks in order" rule |
 | F-6 | missing_required_element | flag | Open | The plan's Step 3 demo names a Compose service `web`. The service is `csflite` |
@@ -26,30 +26,33 @@ The change has findings, all of severity flag. I found no invariant violation. T
 
 ### F-1 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docker-compose.yml` (volume `./var:/data`); `Dockerfile` lines 31 to 34; `tests/container/smoke.py` `prepare_data_dir()` (around diff line 608); plan Step 3 demo, first bullet.
 - Decision: `./var` is bind-mounted at `/data`. A bind mount is a host folder shared into the container. The container runs as uid 10001. The image creates `/data` owned by `csflite`, but a bind mount hides that folder. On Linux, when `./var` does not exist, Docker creates it owned by root. uid 10001 then cannot write `csflite.db`. The smoke script mounts a new temporary folder set to mode 0777 through an override file. So neither CI nor the smoke check ever runs the real `./var` mount.
 - Rule checked: CO-1 in `docs/specs/standards.md` says organization data MUST live under `./var`, mounted at `/data`. The mount itself conforms. Design §11 says Compose is used "because the volume mount and environment are the part users get wrong". No rule, record or ADR says who creates `./var`, with which owner or mode. `standards-gaps.md` has no gap for it. The caller also reported this as a known open question.
 - Why it matters: the plan's demo ("`migrate` creates `./var/csflite.db`") fails on a fresh Linux clone. The check that proves the demo does not use the path an operator uses. So the failure cannot show up in CI.
 - Recommendation: the architect decides how `./var` is prepared. Options include a committed `var/.gitkeep` (though git does not keep the owner), a documented `mkdir` and `chown` step, or a named volume. Record the decision as a gap resolution or an ADR. Then decide whether the smoke check should also run once against the real `./var` mount.
+- Resolution: Architect decision: document the setup. `docs/GETTING_STARTED.md` now has the `var` steps.
 
 ### F-2 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `tests/web/test_login.py` line 13 (`HTTPS` dict) and `test_a_login_with_a_csrf_token_works`; `tests/web/test_logout.py` line 6, `test_logout_without_a_csrf_token_is_refused` and `test_logout_with_a_csrf_token_works`.
 - Decision: three locked tests fail. Django's test client sends no `Host` header, so in HTTPS mode `get_host()` returns `testserver:80`. The `Origin: https://testserver` the tests send then does not match. The proposed fix adds `"HTTP_HOST": "testserver"` to both `HTTPS` dicts.
 - Rule checked: AGENTS.md says a task's tests are "then locked" once written and run, and P-3 in `harness/rules.md` says tests do not change after their hash is taken. P-3 is `unbuilt`, and no tests hash exists yet. No rule covers fixing a defect in a locked test before the hash mechanism exists. Amendment 1 (ADR-0014) set the precedent of a one-time override by the architect. I read the production code path. A browser behind a proxy sends `Host` without `:80`, so the defect is in the test setup, not in `views.py` or `settings.py`.
 - Why it matters: until the architect decides, the T-23 and T-24 checks cannot pass. Under P-1 neither task is done, and neither is any task after them. An edit to a locked test made without a decision would set a precedent quietly.
 - Recommendation: the architect decides whether to allow this test edit as a recorded one-time override, for example a plan amendment or an ADR like ADR-0014. The decision should say whether the change is limited to the `Host` header.
+- Resolution: The architect approved the one-line test fix on 2026-12-28 (commit e9ee027).
 
 ### F-3 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Accepted
 - Location: `csflite/assessments/views.py` `_failures_key()` and `login()`.
 - Decision: wrong passwords are counted per clock minute (`int(time.time() // 60)`). Each new minute starts from zero. So up to 20 wrong passwords can get through in about two seconds across a minute boundary: 10 at :59 and 10 at :00.
 - Rule checked: §6 in `docs/specs/standards.md` says `/login` MUST accept "at most 10 wrong passwords per minute, counted across the whole app", and then 429 "until the minute ends". The words "until the minute ends" fit a clock minute. "At most 10 per minute" can also be read as any 60 seconds. The rule does not choose. The rest of the rule conforms: the count is app-wide, it uses the local-memory cache, the password is not checked once the limit is reached, and right passwords do not count.
 - Why it matters: a one-sentence reading of the rule becomes a precedent for how limits are counted. A later limit might copy it.
 - Recommendation: the architect confirms that a clock minute is the intended reading and, if so, writes it into §6. Otherwise, change the counter.
+- Resolution: The architect accepted the limit counted per clock minute (PR #104).
 
 ### F-4 — missing_required_element — flag
 

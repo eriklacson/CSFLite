@@ -15,35 +15,37 @@ The verdict is findings: no invariant is broken in the code I read, and the two 
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | standard_violation | block | Open | Upload checks are a plain function, but CO-5 says intake validation lives in the Django form |
-| F-2 | missing_required_element | block | Open | The new Evidence model has no "no tenancy fields" test, which INV-34 uses for every other model |
-| F-3 | standard_violation | flag | Open | `standards.md` still says the Step 9 controls are unbuilt |
-| F-4 | standard_violation | flag | Open | INV-12 and INV-13 are now CONFIRMED but still have only a proposed mechanism |
-| F-5 | unstandardized_pattern | flag | Open | Next and Remove also save chosen files, and a refused file stops Next, with no rule for either |
+| F-1 | standard_violation | block | Fixed | Upload checks are a plain function, but CO-5 says intake validation lives in the Django form |
+| F-2 | missing_required_element | block | Fixed | The new Evidence model has no "no tenancy fields" test, which INV-34 uses for every other model |
+| F-3 | standard_violation | flag | Fixed | `standards.md` still says the Step 9 controls are unbuilt |
+| F-4 | standard_violation | flag | Fixed | INV-12 and INV-13 are now CONFIRMED but still have only a proposed mechanism |
+| F-5 | unstandardized_pattern | flag | Fixed | Next and Remove also save chosen files, and a refused file stops Next, with no rule for either |
 
 ## Findings
 
 ### F-1 — standard_violation — block
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/forms.py`, `evidence_error()`. Called from `csflite/assessments/views.py`, `_attach_chosen()`.
 - Decision: The type, size, empty file and file count checks are a plain function in `forms.py`. The view reads `request.FILES` itself and calls the function. No Django form handles the upload.
 - Rule checked: CO-5 in `docs/specs/standards.md`: "Intake validation MUST live in the Django form and the import view." Its mechanism names `ScopeForm` and `SectionForm`. The §6 upload size row and F-8 also say "Form validation".
 - Why it matters: This is a second way to validate input. Step 10 adds another upload, and may copy it. This finding rests on a strict reading: the function does sit in the forms module and outside the scoring layer.
 - Recommendation: Decide whether to move the checks into a Django form, or to amend CO-5 so a validation function in `forms.py` counts.
+- Resolution: Fixed in commit e8af555. Architect decision, 2026-12-31.
 
 ### F-2 — missing_required_element — block
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/models.py`, `Evidence`. `tests/web/test_evidence_storage.py`.
 - Decision: The model is added without a test that it carries no `organization_id`.
 - Rule checked: INV-34 in `docs/specs/standards.md` (MUST NOT). Its scope includes Evidence. Its mechanism is a `test_no_tenancy_fields` test for Assessment, Response and Result, and it says later models are unbuilt. I found no such test for Evidence.
 - Why it matters: The model itself follows the rule today. Nothing would catch a later change that breaks it. The gap is small.
 - Recommendation: Add the test in a new test file or by a recorded override, because the Step 9 tests are locked. Then name it in INV-34.
+- Resolution: Fixed in commit e8af555. Architect decision, 2026-12-31.
 
 ### F-3 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md`: header, the INV rows below, and §7.
 - Decision: Step 9 is complete, but the install status was not updated.
   - INV-3, INV-6, INV-11, INV-12, INV-13 and INV-37 say `unbuilt`.
@@ -54,19 +56,21 @@ The verdict is findings: no invariant is broken in the code I read, and the two 
 - Rule checked: `standards.md` §7: "Install status is updated at the end of each step, for every row." No Step 9 task covers this. The overrides in `standards-gaps.md` §7 cover steps 6, 7 and 8 only.
 - Why it matters: The record says controls that now exist do not. CHK-0019 and CHK-0020 raised the same problem.
 - Recommendation: Allow the record update for Step 9 and record the override. A standing rule would stop this coming back.
+- Resolution: Fixed in commit e8af555. Architect decision, 2026-12-31.
 
 ### F-4 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md`, INV-12 and INV-13.
 - Decision: T-62 changes both rows from `PARTIAL` to `CONFIRMED`. The mechanism cells still say "mechanism proposed".
 - Rule checked: The status note at the top of `standards.md`. `CONFIRMED` means the sources state the rule and how it is checked. `PARTIAL` means how it is checked is not stated. A check that no source names is marked "mechanism proposed".
 - Why it matters: The two cells contradict each other. The tests now exist, in `test_evidence_storage.py` and `test_evidence_remove.py`, but the rows do not name them.
 - Recommendation: Name the tests in both rows, together with the F-3 update, or set the status back to `PARTIAL`.
+- Resolution: Fixed in commit e8af555. Architect decision, 2026-12-31.
 
 ### F-5 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/views.py`, `section()`, `_attach_chosen()` and `evidence_delete()`.
 - Decision: The step makes these choices.
   - Next saves every chosen file, even when a blank answer then blocks it.
@@ -77,6 +81,7 @@ The verdict is findings: no invariant is broken in the code I read, and the two 
 - Rule checked: INV-37 covers only the Attach button, and says attaching or removing must not save answers. The code follows that. F-8 says the failure is "fail-closed for the file" and the section keeps its answers. No rule covers the five choices above. The `section()` docstring cites INV-37 for saving files on any button, which INV-37 does not say.
 - Why it matters: Each choice can become a precedent without anyone having decided it. An operator may also not see that Next saved no answers.
 - Recommendation: Accept these and add them to INV-37 or F-8, or say what should happen instead.
+- Resolution: Fixed in commit e8af555. Architect decision, 2026-12-31.
 
 ## What was checked
 

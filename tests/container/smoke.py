@@ -997,6 +997,14 @@ def prepare_data_dir(root):
     )
 
 
+def empty_data_dir():
+    """Delete what the container wrote. It writes /data as uid 10001, so this user cannot delete its
+    subfolders, such as evidence/. A container running as root can."""
+    find = ("find", "/data", "-mindepth", "1", "-delete")
+    compose("run", "--rm", "--no-deps", "--user", "0", SERVICE, *find, env={}, check_rc=False, timeout=120)
+    stop({})
+
+
 def main(argv):
     if len(argv) != 2 or argv[1] not in STEPS:
         print(f"usage: smoke.py <step>, step one of {', '.join(STEPS)}", file=sys.stderr)
@@ -1008,6 +1016,8 @@ def main(argv):
         except SmokeFailure as e:
             print(f"FAIL {e}", file=sys.stderr)
             return 1
+        finally:
+            empty_data_dir()
     print(f"PASS smoke step {argv[1]}")
     return 0
 

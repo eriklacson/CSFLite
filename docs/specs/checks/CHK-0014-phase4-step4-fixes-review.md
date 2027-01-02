@@ -29,48 +29,52 @@ Note on method: this reviewer had no shell. It read the named files in the worki
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | missing_required_element | flag | Open | Design §8 and the §9 `CSFLITE_CSF_LOOKUP` row still say the lookup always ships in the image and an edit needs an image rebuild. That conflicts with the new §12 and TB-7 |
-| F-2 | missing_required_element | flag | Open | The `lookup.py` docstring still says its checks are the ones `tests/test_csf_lookup_data.py` runs. Under the narrowed F-9 that is no longer true |
-| F-3 | unstandardized_pattern | flag | Open | INV-27 and INV-10 are scoped to `data/csf_lookup.csv`. No record says whether they apply to a file the operator supplies. Under the narrowed F-9, nothing checks that file's IDs against CSWP 29 or the template |
-| F-4 | unstandardized_pattern | flag | Open | Because the lookup check runs in `AppConfig.ready()`, a bad file stops `migrate`, every other management command and now the image build's `collectstatic`. F-9 says only "the app does not start". CHK-0013 F-2 asked about this and no decision covers it |
+| F-1 | missing_required_element | flag | Fixed | Design §8 and the §9 `CSFLITE_CSF_LOOKUP` row still say the lookup always ships in the image and an edit needs an image rebuild. That conflicts with the new §12 and TB-7 |
+| F-2 | missing_required_element | flag | Fixed | The `lookup.py` docstring still says its checks are the ones `tests/test_csf_lookup_data.py` runs. Under the narrowed F-9 that is no longer true |
+| F-3 | unstandardized_pattern | flag | Fixed | INV-27 and INV-10 are scoped to `data/csf_lookup.csv`. No record says whether they apply to a file the operator supplies. Under the narrowed F-9, nothing checks that file's IDs against CSWP 29 or the template |
+| F-4 | unstandardized_pattern | flag | Fixed | Because the lookup check runs in `AppConfig.ready()`, a bad file stops `migrate`, every other management command and now the image build's `collectstatic`. F-9 says only "the app does not start". CHK-0013 F-2 asked about this and no decision covers it |
 
 ## Findings
 
 ### F-1 — missing_required_element — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/phase-4/phase-4-web-interface.md` §8, line 142 ("Because the file ships in the image (§12) and is read at boot, the edit takes effect on the next image build and restart"). §9 table, line 200, `CSFLITE_CSF_LOOKUP` row ("The image ships this file (§12). `lookup_digest` (§8) is computed over its bytes").
 - Decision: §12 now says the operator can point `CSFLITE_CSF_LOOKUP` at a file in `./var`, and that `lookup_digest` then records that file. §8 and §9 were not changed.
 - Rule checked: the core rule in `harness/reviewers/architecture.reviewer.md`, under which a record must not contradict another record or the code. TB-7 and §12 were amended under the architect's F-5 decision. §8 and §9 still say the opposite. CHK-0011 F-9 sets the precedent of reporting stale record text as `missing_required_element`.
 - Why it matters: a reader of §8 or §9 would conclude that the reference data cannot change without a rebuild, and that `lookup_digest` always covers the shipped file.
 - Recommendation: the architect decides whether §8 and the §9 row get the same wording as §12, for example "by default". The plan lists the design file only for T-1, so the architect should say which task or decision covers the edit, as was done for the §12 change.
+- Resolution: Fixed in commit 64c166a. Architect decision, 2026-12-29.
 
 ### F-2 — missing_required_element — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/lookup.py` line 7: "The checks are the ones `tests/test_csf_lookup_data.py` runs on the shipped file (INV-10)."
 - Decision: the docstring was not changed when F-9 was narrowed.
 - Rule checked: F-9 in `docs/specs/standards.md`, as amended 2026-12-29, says the template ID match and the CSWP 29 ID list run in the test suite, not at boot. The code comment says the startup check runs the same checks as the test file. The record and the code disagree. This reviewer does not decide which is right.
 - Why it matters: this is the sentence that led CHK-0013 F-2 to treat the two as the same set. Left as it is, it misstates what an operator file is checked against.
 - Recommendation: make the docstring match F-9, for example "a subset of the checks", and name the two it leaves out.
+- Resolution: Fixed in commit 64c166a. Architect decision, 2026-12-29.
 
 ### F-3 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md` INV-10 and INV-27 (Scope column: `data/csf_lookup.csv`). F-9 as narrowed. Design §12, line 305.
 - Decision: together, the F-2 and F-5 decisions mean an operator can load a lookup file that has never passed the CSWP 29 ID check or the template ID match. A well-formed but invalid ID, such as `ID.AM-99`, would load and be scored.
 - Rule checked: INV-27 says "Every `csf_subcategory_id` in reference data MUST be validated against NIST CSWP 29 before it is added". Its scope is the shipped file only. INV-10 is scoped the same way. No row says whether an operator-supplied file counts as "reference data", or whose job it is to check it. G-26 makes the path a setting but does not address validation. This is not reported as an invariant violation, because the scope column as written excludes the operator file.
 - Why it matters: INV-27 protects the claim that CSFLite scores real CSF 2.0 subcategories. That claim now holds only for the default file, and no record says so.
 - Recommendation: the architect decides whether this is intended. If it is, state in INV-27 and INV-10 (or F-9) that they cover the shipped file only and that an operator file is the operator's responsibility. If it is not, the startup check needs the CSWP 29 list, which the image does not ship today.
+- Resolution: Fixed in commit 64c166a. Architect decision, 2026-12-29.
 
 ### F-4 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/apps.py` `ready()` (`lookup.load_at_startup()`). `Dockerfile` lines 46-47 (`collectstatic`). `docs/specs/standards.md` F-9.
 - Decision: the lookup check runs whenever Django loads its apps. That includes `manage.py migrate`, the INV-25 release command and, since the F-4 fix, the `collectstatic` step in the image build. A bad shipped file now fails the image build. A bad operator file blocks migrations.
 - Rule checked: F-9 says only "The app does not start". It does not mention release commands or the build. CHK-0013 F-2 asked the architect to decide whether a bad file should block management commands. The decision as relayed covers only where the template and CSWP 29 checks run. INV-25 holds: `ready()` does not call `migrate`.
 - Why it matters: the build behaviour is new with this change and is not recorded. Failing the build on a bad shipped file may be what the architect wants, but it is now a precedent without a decision.
 - Recommendation: the architect decides whether to accept this, and if so adds one sentence to F-9 saying that a bad file also stops management commands and the image build.
+- Resolution: Fixed in commit 64c166a. Architect decision, 2026-12-29.
 
 ## What was checked
 

@@ -15,48 +15,52 @@ The verdict is findings, and the most important one is that an old locked test n
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | invariant_violation | block | Open | `test_start_over_and_the_disabled_exports` fails, so pytest cannot pass |
-| F-2 | missing_required_element | flag | Open | `standards.md` install status is not updated for step 8 |
-| F-3 | standard_violation | flag | Open | T-61 code is written before T-60 is done |
-| F-4 | unstandardized_pattern | flag | Open | No rule says what an export returns when there is no Result |
+| F-1 | invariant_violation | block | Fixed | `test_start_over_and_the_disabled_exports` fails, so pytest cannot pass |
+| F-2 | missing_required_element | flag | Fixed | `standards.md` install status is not updated for step 8 |
+| F-3 | standard_violation | flag | Fixed | T-61 code is written before T-60 is done |
+| F-4 | unstandardized_pattern | flag | Fixed | No rule says what an export returns when there is no Result |
 
 ## Findings
 
 ### F-1 — invariant_violation — block
 
-- Status: Open
+- Status: Fixed
 - Location: `tests/web/test_results_page.py:250-258`, plan tasks T-58 and T-60
 - Decision: The export buttons became links. The step 7 test still expects two disabled buttons (line 256).
 - Rule checked: INV-24 in `docs/specs/standards.md`. A change MUST pass Black, Ruff, Bandit and pytest in CI before merge. The T-60 check also runs all of `tests/web`.
 - Why it matters: The change cannot merge. T-60 cannot be marked done, and T-61 depends on T-60. The test is locked, so only the architect can allow an edit.
 - Recommendation: The architect decides whether to edit the test. If yes, change only what contradicts step 8, which is the disabled button assertion and possibly the test name. Keep the other three assertions. Record the override in `standards-gaps.md` §7, as earlier locked test edits were. `test_exports.py::test_results_links_to_both_exports` already covers the new links.
+- Resolution: Fixed in commit 386be05. Architect decision, 2026-12-30.
 
 ### F-2 — missing_required_element — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md`: header note, CO-3, CO-6, CO-9, CO-13, INV-9, INV-17 and §7
 - Decision: Step 8 builds the exports but changes no record. CO-9 and CO-13 still say `unbuilt`. INV-9 says the web extension is unbuilt. CO-3 and CO-6 say the exports are built in step 8. INV-17's list of tests does not include `tests/web/test_exports.py`. The header says the application is built up to step 7.
 - Rule checked: `docs/specs/standards.md` §7. Install status is updated at the end of each step, for every row.
 - Why it matters: The record would say that controls now in place do not exist. No step 8 task may edit `docs/`. The override in `standards-gaps.md` §7 for this same problem covers step 7 only. CHK-0019 F-3 raised it then.
 - Recommendation: The architect decides whether to allow the record update for step 8 and record that override. A standing rule would stop this coming back each step.
+- Resolution: Fixed in commit e6bdc74. Architect decision, 2026-12-30.
 
 ### F-3 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `tests/container/smoke.py` `step_8()`, plan tasks T-60 and T-61
 - Decision: The T-61 smoke step is in the diff while T-60 is still `todo`.
 - Rule checked: `AGENTS.md`, Execution Loop, IMPLEMENT stage: work through the tasks in order. The plan also lists T-61 as depending on T-60.
 - Why it matters: T-61 cannot be shown done until T-60 is. Any change from the F-1 decision comes before it.
 - Recommendation: Resolve F-1, mark T-60 done through `mark-done.sh`, then run and mark T-61.
+- Resolution: T-60 was marked done before T-61 (commits ea293c6 and e4f91ea), merged in PR #111.
 
 ### F-4 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/views.py:322-329`, `export()`
 - Decision: An export of an assessment with no saved Result returns HTTP 404. A reopened assessment exports its older, newest saved Result.
 - Rule checked: INV-33 and F-11 in `docs/specs/standards.md` cover the Results screen. Design §13 names the export route. No rule covers what the export route returns with no Result. The second behavior matches what INV-33 says the screen shows.
 - Why it matters: The choice is tested but not written down.
 - Recommendation: The architect accepts the 404 or names another behavior. If accepted, add it to F-11 or INV-33.
+- Resolution: Fixed in commit e6bdc74. Architect decision, 2026-12-30.
 
 ## What was checked
 

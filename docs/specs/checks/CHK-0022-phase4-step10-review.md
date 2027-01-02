@@ -15,14 +15,14 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | standard_violation | flag | Open | `standards.md` install status was not updated for Step 10 |
-| F-2 | unstandardized_pattern | flag | Open | The import rejects files for reasons that no rule or contract states |
+| F-1 | standard_violation | flag | Fixed | `standards.md` install status was not updated for Step 10 |
+| F-2 | unstandardized_pattern | flag | Fixed | The import rejects files for reasons that no rule or contract states |
 
 ## Findings
 
 ### F-1 — standard_violation — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/specs/standards.md`: header, the rows below, and §7. `docs/specs/schema.md`, the `label` row.
 - Decision: The import is built, but the records still describe it as coming.
   - The header says the app is built up to step 9.
@@ -34,10 +34,11 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
 - Rule checked: `standards.md` §7: "Install status is updated at the end of each step, for every row." No Step 10 task covers this edit. The recorded override for Step 9 in `standards-gaps.md` §7 covers that step only.
 - Why it matters: The record says controls that now exist do not. CHK-0019, CHK-0020 and CHK-0021 raised the same problem.
 - Recommendation: Allow the record update for Step 10 and record the override. A standing rule would stop this coming back.
+- Resolution: Fixed in commit 2c3bd26. Architect decision, 2026-12-31.
 
 ### F-2 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `csflite/assessments/forms.py`, `ImportForm.clean_file()`.
 - Decision: The import makes these choices about the file.
   - Only UTF-8 is accepted, with or without a byte order mark (a hidden mark that Excel puts at the start of a file).
@@ -46,6 +47,7 @@ The verdict is findings: I found no broken invariant, and the main finding (F-1)
 - Rule checked: No rule covers this. Spec brief §3 sets the columns and the response values, and the code matches it. Design §14 says the import uses the same rules as the web form: all 25 once, and exact responses. INV-2, INV-36 and the §6 size limit cover the other checks. None of these states the encoding or how a malformed row is treated.
 - Why it matters: The operator's file can be refused for a reason that is not written down. These choices become the input format without anyone having decided it.
 - Recommendation: Accept these and add them to design §14 or the brief §3 input contract, or say what should happen instead.
+- Resolution: Fixed in commit 2c3bd26. Architect decision, 2026-12-31.
 
 ## What was checked
 

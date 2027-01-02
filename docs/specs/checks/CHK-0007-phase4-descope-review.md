@@ -14,21 +14,21 @@ Independent review by a second agent for the REPORT stage, after merge. Read-onl
 
 | # | Status | Finding |
 |---|---|---|
-| 1 | Open | T-9 is marked `done`, but its check never passed on the real change |
+| 1 | Accepted | T-9 is marked `done`, but its check never passed on the real change |
 | 2 | Open | T-2 and T-9 compare against `origin/master`, so they cannot be re-run after merge |
 | 3 | Accepted | PR #81 turned T-3 red; the content survived and `scope-check.sh` now covers the scope |
-| 4 | Open | The plan's open item 4 (fixed paths for `CSFLITE_MEDIA_ROOT` and `CSFLITE_CSF_LOOKUP`) is not answered or tracked |
+| 4 | Accepted | The plan's open item 4 (fixed paths for `CSFLITE_MEDIA_ROOT` and `CSFLITE_CSF_LOOKUP`) is not answered or tracked |
 | 5 | Open | "Later releases add provisions" for hosts with temporary disk is in no roadmap phase |
 | 6 | Accepted | ADR-0011 differs from the plan's approved Appendix A text |
 | 7 | Open | `schema.md` OI-S1 still asks for a PostgreSQL test in the MVP build; G-1 does not note the cut |
 | 8 | Open | The scope conversion filed "carries over unchanged" items under "Not in this scope" |
-| 9 | Open | The roadmap footer still says last updated 2026-10-22 |
+| 9 | Fixed | The roadmap footer still says last updated 2026-10-22 |
 
 ---
 
 ## 1. T-9 is marked `done`, but its check never passed on the real change
 
-**Status:** Open
+**Status:** Accepted
 
 **Location:** `harness/plans/phase4-descope/phase4-descope.plan.md` T-9; `phase4-descope.check.sh`
 
@@ -46,6 +46,8 @@ On 2026-11-28 the agent ran `mark-done.sh phase4-descope T-9` (commit a103e90, P
 **Why it matters.** The Status column is meant to be written only by a passing check. Here it was written by a check that tested nothing. The architect's real acceptance exists, but only in a commit message.
 
 **Recommendation.** The architect confirms the 2026-11-22 manual acceptance of T-9 in this record's release section. The plan is locked, so its `done` stays. See #2 for the cause.
+
+**Resolution.** The architect confirmed the manual acceptance in the release section below, 2026-12-05.
 
 ## 2. Checks compare against `origin/master`, so they cannot be re-run after merge
 
@@ -67,13 +69,15 @@ T-3 looks for `## In scope` and `## Out of scope`. The converted scope uses `## 
 
 ## 4. Open item 4 not answered or tracked
 
-**Status:** Open
+**Status:** Accepted
 
 **Location:** `phase4-descope.plan.md` line 118
 
 It asks whether `CSFLITE_MEDIA_ROOT` and `CSFLITE_CSF_LOOKUP` should become fixed paths, as `DATABASE_URL` did. No ADR, gap or issue entry records an answer.
 
 **Recommendation.** Add a gap to `standards-gaps.md`, or an item to eriklacson/CSFLite#75.
+
+**Resolution.** Both stay operator settings. Recorded as G-26 in `standards-gaps.md` (commit 8305e3e).
 
 ## 5. Temporary-disk hosts are in no roadmap phase
 
@@ -113,11 +117,13 @@ The scope conversion (plan `scope-template-check`, T-4) put the "carries over un
 
 ## 9. Roadmap footer date
 
-**Status:** Open
+**Status:** Fixed
 
 **Location:** `docs/development_roadmap.md`, last line
 
 It still says `*Last updated: 2026-10-22*`.
+
+**Resolution.** The roadmap footer is current (commit 2d1f986).
 
 ---
 

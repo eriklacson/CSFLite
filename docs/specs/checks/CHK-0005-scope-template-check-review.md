@@ -24,7 +24,7 @@ Independent review by a second agent during the VERIFY stage, before the PR. Rea
 | 8 | Fixed | Open items IDs had no prefix check |
 | 9 | Fixed | A scope marked `draft` could be approved |
 | 10 | Fixed | `AGENTS.md` said `scope-check.sh` makes sure every plan names a scope |
-| 11 | Open | `standards.md` and `standards-gaps.md` cite the old Phase 4 scope headings |
+| 11 | Fixed | `standards.md` and `standards-gaps.md` cite the old Phase 4 scope headings |
 | 12 | Accepted | Some "Why" cells and a header note in the converted scope were written by the implementer |
 
 ---
@@ -113,7 +113,7 @@ The docstring said the tests prove the template is the only source of the rules,
 
 ## 11. Stale citations of the old Phase 4 scope headings
 
-**Status:** Open
+**Status:** Fixed
 
 **Location:** `docs/specs/standards.md` CO-4 ("What carries over unchanged"), `docs/specs/standards-gaps.md` G-1 ("Out of scope") and G-3 ("In scope")
 
@@ -122,6 +122,8 @@ The content still exists, now in §3 to §5 of the converted scope, and its head
 **Options.** A docs plan that updates the citations to the new section and row IDs.
 
 Tracked in eriklacson/CSFLite#75.
+
+**Resolution.** Fixed by plan `fix-scope-citations` (PR #89). See CHK-0008.
 
 ## 12. Implementer-written wording in the converted scope
 

@@ -15,17 +15,17 @@ The CLI and its path config are removed as the plan and design describe, but som
 
 | ID | Kind | Severity | Status | Summary |
 |---|---|---|---|---|
-| F-1 | unstandardized_pattern | flag | Open | `AGENTS.md` and CO-11 still say Ruff bans `tools.governance_check`, and no later task clearly fixes either |
+| F-1 | unstandardized_pattern | flag | Fixed | `AGENTS.md` and CO-11 still say Ruff bans `tools.governance_check`, and no later task clearly fixes either |
 | F-2 | missing_required_element | flag | Fixed | A test is already removed, but the amendment and ADR-0016 that allow it are still drafts |
 | F-3 | unstandardized_pattern | flag | Fixed | The golden files can no longer be re-recorded by any written method |
-| F-4 | unstandardized_pattern | flag | Open | Technical debt TD-2 is fixed by this step but is still listed as open |
+| F-4 | unstandardized_pattern | flag | Fixed | Technical debt TD-2 is fixed by this step but is still listed as open |
 | F-5 | missing_required_element | flag | Fixed | Some code comments still describe the CLI and its Ruff ban as present |
 
 ## Findings
 
 ### F-1 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `AGENTS.md` line 7. `docs/specs/standards.md` line 56 (CO-11) and line 64 (CO-19). `pyproject.toml` `banned-api`.
 - Decision: T-83 removes the `tools.governance_check` ban from `pyproject.toml` and leaves the records unchanged.
 - Rule checked: CO-11 in `standards.md` says the `TID251` rules "ban `boto3` and `tools.governance_check`". `AGENTS.md` line 7 says the same. The code now bans only `boto3`. CO-19 still shows `installed`, with the removed ban as its mechanism. The reviewer instructions require a finding where a record and the code disagree.
@@ -55,7 +55,7 @@ The CLI and its path config are removed as the plan and design describe, but som
 
 ### F-4 — unstandardized_pattern — flag
 
-- Status: Open
+- Status: Fixed
 - Location: `docs/development_roadmap.md` line 192 (TD-2).
 - Decision: `config/path_config.json` is deleted. TD-2 stays in the Known Technical Debt table as open.
 - Rule checked: `AGENTS.md`, "Known Issues", says open debt is tracked in that table. TD-2 names a file that no longer exists. No task closes it. T-18 was the only task allowed to change the roadmap. Decision 17 leaves only the Phase 4 status to the architect.

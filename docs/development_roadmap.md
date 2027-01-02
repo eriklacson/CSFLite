@@ -13,7 +13,7 @@ CSFLite follows a governance-first development sequence: define the framework, v
 | 1 | Framework Foundation | ✅ Complete |
 | 2 | Reference Data & Mappings | ✅ Complete |
 | 3 | Governance Assessment Pipeline | ✅ Complete |
-| 4 | Web Interface | ⬚ Not Started |
+| 4 | Web Interface | ✅ Complete |
 | 5 | Release Hardening | ⬚ Not Started |
 | 6 | Community & Iteration | ⬚ Not Started |
 | 7 | Multi-Cloud Deployment Profiles | ⬚ Not Started |
@@ -78,7 +78,7 @@ Fill questionnaire → governance_check.py → Scored assessment CSV + Heatmap C
 
 ---
 
-## ⬚ Phase 4: Web Interface
+## ✅ Phase 4: Web Interface
 
 **Goal:** Replace the CLI with a web application. After this phase CSFLite is not operable from a terminal.
 
@@ -89,17 +89,17 @@ CSFLite ships as one container image the operator runs themselves. Phase 4 ships
 Phase 4 covers the core 25 only. The SOC 2 and HIPAA supplements move to Phase 5.
 
 **Deliverables:**
-- [ ] Move `pytest` to the dev dependency group only (`pyproject.toml`)
-- [ ] Django application skeleton, server-rendered, no build step
-- [ ] Web questionnaire form with notes and an optional evidence upload per question (replaces the checklist CSV)
-- [ ] Web-rendered report and heatmap, with CSV download
-- [ ] Database persistence — assessments, responses, evidence, immutable result snapshots. SQLite at a fixed path under `/data`, evidence files on disk
-- [ ] Container image and local `docker compose` profile
-- [ ] Network-run documentation — TLS proxy in front, persistent volume at `/data`, public mode settings. No template
-- [ ] Operator password guard — refuse to start with `CSFLITE_PUBLIC=true` and no `CSFLITE_PASSWORD`, or with `CSFLITE_ALLOWED_HOSTS` widened while `CSFLITE_PUBLIC` is not `true` (design §10)
-- [ ] HTTPS in public mode — redirect HTTP to HTTPS (except `/healthz`), `Secure` cookies, HSTS (design §10)
-- [ ] CSV import for assessments already completed with the CLI
-- [ ] Retire `governance_check.py` and `config/path_config.json`
+- [x] Move `pytest` to the dev dependency group only (`pyproject.toml`)
+- [x] Django application skeleton, server-rendered, no build step
+- [x] Web questionnaire form with notes and an optional evidence upload per question (replaces the checklist CSV)
+- [x] Web-rendered report and heatmap, with CSV download
+- [x] Database persistence — assessments, responses, evidence, immutable result snapshots. SQLite at a fixed path under `/data`, evidence files on disk
+- [x] Container image and local `docker compose` profile
+- [x] Network-run documentation — TLS proxy in front, persistent volume at `/data`, public mode settings. No template
+- [x] Operator password guard — refuse to start with `CSFLITE_PUBLIC=true` and no `CSFLITE_PASSWORD`, or with `CSFLITE_ALLOWED_HOSTS` widened while `CSFLITE_PUBLIC` is not `true` (design §10)
+- [x] HTTPS in public mode — redirect HTTP to HTTPS (except `/healthz`), `Secure` cookies, HSTS (design §10)
+- [x] CSV import for assessments already completed with the CLI
+- [x] Retire `governance_check.py` and `config/path_config.json`
 
 **Acceptance criteria:**
 - An assessment can be completed end to end in the browser
@@ -188,8 +188,8 @@ These items are not blocking release but should be addressed before v1.0.0:
 
 | ID | Item | Location | Impact | Resolution Plan |
 |----|------|----------|--------|-----------------|
-| TD-1 | `pytest` in both main and dev dependency groups | `pyproject.toml` | Should only be in dev | Move to dev-only in Phase 4 |
-| TD-2 | Default `governance_checklist` path points at `scans/`, which does not exist | `config/path_config.json` | CLI fails without an explicit `--governance_checklist` | Retired with `path_config.json` in Phase 4 |
+| TD-1 | `pytest` in both main and dev dependency groups | `pyproject.toml` | Should only be in dev | Closed 2027-01-02. `pytest` is in the dev group only, so the image no longer ships it |
+| TD-2 | Default `governance_checklist` path points at `scans/`, which does not exist | `config/path_config.json` | CLI fails without an explicit `--governance_checklist` | Closed 2027-01-02. The CLI and `config/path_config.json` are deleted (PR 115) |
 | TD-3 | No scan for secrets in git history | CI workflow, `.pre-commit-config.yaml` | `docs/specs/standards.md` INV-18 is approved but not enforced. A secret removed from source stays readable in old commits. Ruff checks current source only, and Bandit at HIGH skips its password checks | Closed 2026-12-24. gitleaks 8.30.1 scans the full git history in CI (`.github/workflows/security.yaml`), recorded in `docs/specs/architecture.md` §3. It is not in `.pre-commit-config.yaml` |
 
 ---
@@ -203,4 +203,4 @@ These items are not blocking release but should be addressed before v1.0.0:
 
 ---
 
-*Last updated: 2026-10-22*
+*Last updated: 2027-01-02*

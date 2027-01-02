@@ -16,9 +16,11 @@ jobs:
       - name: Build the image
         run: docker compose build
 
-      - name: Run the container smoke check, step 2
+      - name: Run every container smoke check
         # The script makes its own random secret key and password for each run (decision 23).
-        run: python3 tests/container/smoke.py 2
-
-      - name: Run the container smoke check, step 3
-        run: python3 tests/container/smoke.py 3
+        run: |
+          for step in 2 3 4 5 6 7 8 9 10 e2e; do
+            echo "::group::smoke step $step"
+            python3 tests/container/smoke.py "$step"
+            echo "::endgroup::"
+          done

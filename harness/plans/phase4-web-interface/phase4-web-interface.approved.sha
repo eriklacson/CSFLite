@@ -1,3 +1,3 @@
 # Approval hash. The plan hash ignores the Status column.
-4f18cd1753842d45d754bed560bb553724be4dd5479e6d03d1fb319ded161f04  phase4-web-interface.plan.md
-635cb0e27ceb8b0ade20c240f2c186f7460acdc4b42af75703f2b9b6d5bf1bb9  phase4-web-interface.check.sh
+368b6c970b68c494ff9460603843d6b8824185074869178ede09587515f16776  phase4-web-interface.plan.md
+48832ba31e478567eca6902ab586e5585ddb0747815fb6338794da957d18a3f6  phase4-web-interface.check.sh

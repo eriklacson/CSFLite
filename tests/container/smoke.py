@@ -9,6 +9,10 @@ and password are made for each run (decision 23), so no file holds a secret valu
 The container's `/data` comes from a new temporary folder, not the repo's `./var`, so a run never touches
 a developer's own data. A small override file swaps the mount. Everything else is the real compose file.
 
+The commands in `docs/GETTING_STARTED.md` are the ones this script runs: `docker compose build`,
+`docker compose run` (for `migrate`), `docker compose up`, `docker compose logs` and `docker compose down`.
+Plan task T-86 checks that the guide uses no other Compose command.
+
 This is a demo script that each step extends. It is not a locked test (CHK-0010 F-7).
 """
 

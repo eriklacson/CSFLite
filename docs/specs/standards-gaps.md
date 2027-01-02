@@ -29,7 +29,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 | G-2 | CONFLICT | Evidence storage path. Design: `<assessment id>/<random name>.<ext>`. Schema: `org/<organization_id>/<random>`, with no extension shown. The `org/` prefix is a tenancy feature (G-1) | design §8. schema M-4. ADR-0009 | RESOLVED 2026-12-31. The architect decided: follow the design, `<assessment id>/<random name>.<ext>`. There is no `org/` prefix (INV-12, INV-34) | Architect | INV-12 |
 | G-3 | CONFLICT | Results per assessment. Scope says "an immutable result snapshot per assessment", which reads as one. Schema and ADR-0009 say an assessment can have many, and the latest is current. Design §8 says only "Immutable snapshot", with no count | scope §4 D-4. schema M-5. ADR-0009. design §8 | RESOLVED 2026-12-29. Architect, with G-12: an assessment can have many Results, and old ones are kept. Follows schema M-5. INV-33. Scope §4 D-4 is not amended | Architect | INV-8 |
 | G-4 | CONFLICT | Base image tag. The design said `python:3.12-slim`. AD-11 and arch §3 say `python:3.12.15-slim`, pinned to a patch | design §12. arch §3, AD-11 | RESOLVED 2026-12-05. The design now says `python:3.12.15-slim` | Architect | CO-12 |
-| G-5 | CONFLICT | The brief contradicts itself on path configuration. Its §3 Path Configuration contract says it is retired in Phase 4 and replaced by the design §9 environment variables. Its §3 Design Rules and §5 Boundary Rules still say paths resolve only through `path_config.json`, and §12 says those are rewritten only once Phase 4 ships. It is unclear which applies to web code built before then | brief §3, §5, §12. design §9, §15 | Follows design §9 for web code. The `path_config.json` rule stays in force for CLI code | Architect | CO-8 |
+| G-5 | CONFLICT | The brief contradicts itself on path configuration. Its §3 Path Configuration contract says it is retired in Phase 4 and replaced by the design §9 environment variables. Its §3 Design Rules and §5 Boundary Rules still say paths resolve only through `path_config.json`, and §12 says those are rewritten only once Phase 4 ships. It is unclear which applies to web code built before then | brief §3, §5, §12. design §9, §15 | RESOLVED 2027-01-02. The brief was rewritten for the web app (plan T-85). Paths and settings come from environment variables (design §9). `path_config.json` is deleted | Architect | CO-8 |
 | G-23 | CONFLICT | Changing a subcategory. Brief §8 (binding) says a change needs `csf_lookup.csv` "and the corresponding governance template row". ADR-0004 and design §8 say the template is regenerated once and then frozen | brief §8. ADR-0004. design §8 | CO-15 follows ADR-0004 | Architect | CO-15 |
 | G-24 | CONFLICT | AD-11 relies on `poetry.lock` for exact versions. `.gitignore` lists `poetry.lock`. The file is tracked, so the pin holds today. If it is deleted and regenerated, git ignores the new file | arch AD-11. `.gitignore` | CO-12 notes it | Architect | CO-12 |
 
@@ -135,6 +135,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by the architect 2026-12-30 | 1 (G-19) |
 | Gaps resolved by the architect 2026-12-31 | 2 (G-2, G-11) |
 | Gaps resolved by the architect 2027-01-02 | 1 (G-17) |
+| Gaps resolved by the spec brief rewrite 2027-01-02 | 1 (G-5) |
 
 ---
 

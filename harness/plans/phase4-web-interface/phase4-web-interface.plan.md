@@ -80,6 +80,11 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 - `test_published_examples_match_recording` is removed from `tests/test_golden_pipeline.py`. It only checked the example copies in `input/` and `output/`, which T-81 deletes.
 - ADR-0016 joins the list of files this plan changes outside code.
 
+**Amendment 4 (architect, 2027-01-02, ADR-0017).** A one-time amendment, made by hand. It changes one check and no task's scope. Every task status carries over unchanged.
+
+- T-85's check can now pass. It refused files that earlier steps had already changed, such as `AGENTS.md` and `schema.md`. It now allows every file on the list below, as T-90 does.
+- ADR-0017 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
@@ -114,6 +119,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-90 ch
 | `docs/specs/adr/README.md` | T-1 |
 | `docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md` | T-1 (amendment 1) |
 | `docs/specs/adr/ADR-0016-phase4-plan-amendment-3.md` | T-1 (amendment 3) |
+| `docs/specs/adr/ADR-0017-phase4-plan-amendment-4.md` | T-1 (amendment 4) |
 | `docs/development_roadmap.md` | T-18 |
 | `docs/specs/csflite-spec-brief.md` | T-85 |
 | `docs/GETTING_STARTED.md` | T-86 |
@@ -332,12 +338,12 @@ Container tasks call `tests/container/smoke.py <step>`. It starts the container 
 | T-82 | 12 | Delete `get_paths()`, its `__all__` entry and its two tests | The full test suite passes | T-81 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-82` | 3 | done |
 | T-83 | 12 | Remove the Ruff ban on CLI imports (CO-19) | Ruff passes. The ban is gone | T-82 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-83` | 3 | done |
 | T-84 | 12 | Sweep: no code, test or config file names the CLI, `path_config` or `get_paths()`. `assess_helpers.py` matches the baseline | A name search and the baseline diff (CO-4) | T-83 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-84` | 3 | done |
-| T-85 | 13 | Spec brief: rewrite §2, the §3 path configuration section, §4, §5 with its boundary rules, §6 and §7 for the web app. Closes G-5 | The check confirms the sections no longer describe the CLI | T-84 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-85` | 3 | todo |
-| T-86 | 13 | Rewrite `docs/GETTING_STARTED.md`: `.env`, `docker compose up`, migrate, first assessment, public mode behind a TLS proxy | The check confirms the sections and that the guide uses the same commands as `smoke.py` | T-85 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-86` | 3 | todo |
-| T-87 | 13 | Update `README.md` and `docs/CONTRIBUTING.md` for the web app | The check confirms neither tells anyone to run the CLI | T-86 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-87` | 3 | todo |
-| T-88 | 13 | Rewrite the Architecture section of `AGENTS.md` for the web app and the CO-2 layout | The check confirms the CLI section is gone and the layout is described | T-87 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-88` | 3 | todo |
-| T-89 | 13 | `standards.md`: rows built in this plan move from `unbuilt` to `installed`. CO-19 retired. CO-10 rewritten. The §7 counts updated | The check compares row statuses with this plan. §7 changed | T-88 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-89` | 3 | todo |
-| T-90 | 13 | Confirm that only the files listed in "Files this plan changes outside code" changed | The check compares changed files with the list | T-89 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-90` | 3 | todo |
+| T-85 | 13 | Spec brief: rewrite §2, the §3 path configuration section, §4, §5 with its boundary rules, §6 and §7 for the web app. Closes G-5 | The check confirms the sections no longer describe the CLI | T-84 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-85` | 3 | done |
+| T-86 | 13 | Rewrite `docs/GETTING_STARTED.md`: `.env`, `docker compose up`, migrate, first assessment, public mode behind a TLS proxy | The check confirms the sections and that the guide uses the same commands as `smoke.py` | T-85 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-86` | 3 | done |
+| T-87 | 13 | Update `README.md` and `docs/CONTRIBUTING.md` for the web app | The check confirms neither tells anyone to run the CLI | T-86 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-87` | 3 | done |
+| T-88 | 13 | Rewrite the Architecture section of `AGENTS.md` for the web app and the CO-2 layout | The check confirms the CLI section is gone and the layout is described | T-87 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-88` | 3 | done |
+| T-89 | 13 | `standards.md`: rows built in this plan move from `unbuilt` to `installed`. CO-19 retired. CO-10 rewritten. The §7 counts updated | The check compares row statuses with this plan. §7 changed | T-88 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-89` | 3 | done |
+| T-90 | 13 | Confirm that only the files listed in "Files this plan changes outside code" changed | The check compares changed files with the list | T-89 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-90` | 3 | done |
 
 ## How the tasks cover the scope
 

@@ -9,10 +9,10 @@ source: docs/specs/phase-4/phase-4-web-interface.md
 
 # Architecture — CSFLite
 
-> **Mode.** `build` = this describes what is to be built: the Phase 4 web application, which is not built yet.
+> **Mode.** `build` = this describes the Phase 4 web application. It is built. Release approval is pending.
 > **Status vocabulary.** `CONFIRMED` · `PARTIAL` · `ABSENT` · `UNSPECIFIED` (not yet decided) · `UNVERIFIED` (claimed, not confirmed)
 > **Evidence column.** A design section or an ADR.
-> **Binding.** No. The spec brief (`docs/specs/csflite-spec-brief.md`) remains the contract-binding document. This records the architecture of work not yet done and cites the design and ADRs it draws from.
+> **Binding.** No. The spec brief (`docs/specs/csflite-spec-brief.md`) remains the contract-binding document. This records the architecture of the application and cites the design and ADRs it draws from.
 
 ---
 

@@ -32,6 +32,7 @@ DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside
     "docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md": {"T-1"},  # amendment 1
     "docs/specs/adr/ADR-0015-phase4-plan-amendment-2.md": {"T-1"},  # amendment 2
     "docs/specs/adr/ADR-0016-phase4-plan-amendment-3.md": {"T-1"},  # amendment 3
+    "docs/specs/adr/ADR-0017-phase4-plan-amendment-4.md": {"T-1"},  # amendment 4
     "docs/development_roadmap.md": {"T-18"},
     "docs/specs/csflite-spec-brief.md": {"T-85"},
     "docs/GETTING_STARTED.md": {"T-86"},
@@ -940,7 +941,7 @@ if task == "T-85":
         refuse(s, CLI, f"brief §{n} still describes the CLI")
     refuse(section(b, r"## 3\."), r"path_config\.json", "brief §3 still has the path configuration contract")
     need(row("docs/specs/standards-gaps.md", "G-5"), r"RESOLVED", "G-5 not marked RESOLVED")
-    docs_only({"T-1", "T-2", "T-4", "T-5", "T-18", "T-85"})
+    docs_only(set().union(*DOCS.values()))  # amendment 4
     ok()
 
 if task == "T-86":

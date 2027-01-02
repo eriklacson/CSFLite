@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Commands
 
-Ruff also enforces `TID251` (banned-api): no imports of `boto3` or `tools.governance_check`.
+Ruff also enforces `TID251` (banned-api): no imports of `boto3`.
 
 ```bash
 # Install dependencies
@@ -44,27 +44,37 @@ Follow `BRANCHING.md`. In short: name every branch `<type>/<stub>`, where the ty
 
 CSFLite is a lean NIST CSF v2.0 security assessment and governance framework for startups and SMEs. It measures control **coverage** (existence), not maturity. It operates on a curated set of **25 CSF subcategories** (`data/csf_lookup.csv`).
 
-**Governance Assessment (manual)**
-- User fills in `templates/governance_checks_template.csv` with Yes/Partial/No responses
-- `tools/governance_check.py` orchestrates the pipeline
-- Scoring in `tools/assess_helpers.py`: response (Yes=1, Partial=0.5, No=0) × subcategory weight → gap score
-- Outputs: `governance_assessment.csv`, `governance_heatmap.csv`
+It is a Django web application that the operator runs in a container. The user answers Yes, Partial or No in the browser, or imports a checklist CSV. Scoring: response (Yes=1, Partial=0.5, No=0) × subcategory weight → gap score. The Results screen shows coverage and a heatmap, and exports `governance_assessment.csv` and `governance_heatmap.csv`.
 
-### Key modules
+Run it with `docker compose up` (see `docs/GETTING_STARTED.md`). The design is `docs/specs/phase-4/phase-4-web-interface.md`.
 
-| File | Role |
+### Layout
+
+| Path | Role |
 |------|------|
-| `tools/assess_helpers.py` | Core scoring and heatmap logic for governance assessment |
-| `tools/governance_check.py` | CLI entry point for governance assessment |
-| `tools/global_helpers.py` | Path resolution, CSV/JSON I/O utilities |
-| `config/path_config.json` | Centralized paths for all inputs/outputs |
+| `csflite/` | Django project package: settings, URLs, WSGI, health check |
+| `csflite/assessments/` | The app: models, views, forms, templates, login, lookup loader |
+| `csflite/assessments/scoring.py` | Builds scoring input from saved answers, calls `assess_helpers`, saves the Result. No scoring logic |
+| `tools/assess_helpers.py` | The only scoring and heatmap logic |
+| `tools/report_helpers.py` | Totals over already-scored rows for the Results screen |
+| `tools/global_helpers.py` | CSV and JSON writers. Exports must use `write_to_csv()` |
 | `data/csf_lookup.csv` | The single source of truth for the 25 CSFLite subcategories — function, display name, question, evidence prompt, weight, recommendation, and the full CSWP 29 outcome text (`csf_outcome`) |
+| `manage.py`, `Dockerfile`, `docker-compose.yml` | Entry point, image and local profile |
+| `.env.example` | Every environment variable the code reads. Keep it in step |
+
+### Rules that are easy to break
+
+Before changing application code, read `docs/specs/standards.md` (the rules) and `docs/specs/standards-gaps.md` (what is not decided yet). Do not invent a rule for an open gap. Raise it with the architect.
+
+- `tools/assess_helpers.py` did not change during Phase 4 (CO-4).
+- Every schema change is a migration. Migrations never run at startup.
+- No JavaScript framework or build step, no cloud SDK, no task queue.
 
 ### Test structure
 
-Tests in `tests/` mirror `tools/`. Test data is built inline and written to pytest's `tmp_path`, except
-`tests/test_golden_pipeline.py`, which replays `tests/fixtures/golden/` — recorded CLI output that gates
-the Phase 4 web rewrite. A failure there means scoring behaviour changed.
+Tests for `tools/` mirror it in `tests/`. Web tests live in `tests/web/`. `tests/container/smoke.py` runs the built container. `tests/ci/check_rules.py` checks code rules in CI.
+
+Test data is built inline and written to pytest's `tmp_path`, except the golden tests. `tests/test_golden_pipeline.py` and `tests/web/test_web_golden_pipeline.py` compare output with `tests/fixtures/golden/`. A failure there means scoring or export behaviour changed.
 
 ### Crosswalk supplements
 
@@ -72,17 +82,11 @@ the Phase 4 web rewrite. A failure there means scoring behaviour changed.
 
 `templates/hipaa-supplement-questionnaire.csv` is a delivered HIPAA crosswalk supplement (exactly 9 questions covering gap domains outside the CSFLite 25; scoped for Business Associates). The full HIPAA deliverable set lives in `docs/hipaa/`: crosswalk, gap analysis template, and executive summary template. Spec source: `docs/specs/csflite-spec-brief.md`.
 
-Both move into the web app in Phase 5 as collected, unscored tracks (`docs/specs/phase-4/phase-4-web-interface.md` §16) — answers persist and export, but no coverage score is computed for them.
-
-### Phase 4 — web interface (in progress)
-
-The CLI in this section is being replaced. Scope: `docs/specs/phase-4/web-interface-scope.md`. Full design: `docs/specs/phase-4/phase-4-web-interface.md`. `assess_helpers.py` carries over unchanged; everything else in this Architecture section is rewritten once Phase 4 ships.
-
-Before changing Phase 4 code, read `docs/specs/standards.md` (the rules) and `docs/specs/standards-gaps.md` (what is not decided yet). Do not invent a rule for an open gap. Raise it with the architect.
+The web app does not include them yet. Both are planned for Phase 5 as collected, unscored tracks (`docs/specs/phase-4/phase-4-web-interface.md` §16): answers persist and export, but no coverage score is computed for them.
 
 ### Doc templates
 
-`docs/specs/templates/` holds blank templates (`architecture`, `schema`, `routes`, `integrations`, `standards`). Use them as the structure when writing repo-specific architecture docs for CSFLite. Fill them for this repo's context. Tenancy is a later phase, not Phase 4, so mark tenant rows `n/a` rather than inventing them. ADR-0009 and `schema.md` still describe tenant-ready tables; see `docs/specs/standards-gaps.md` G-1.
+`docs/specs/templates/` holds blank templates (`architecture`, `schema`, `routes`, `integrations`, `standards`). Use them as the structure when writing repo-specific architecture docs for CSFLite. Fill them for this repo's context. Tenancy is a later phase, not Phase 4, so mark tenant rows `n/a` rather than inventing them. Phase 4 tables carry no tenancy fields (`docs/specs/standards.md` INV-34).
 
 ### Records
 

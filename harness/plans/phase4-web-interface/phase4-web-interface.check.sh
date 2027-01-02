@@ -31,6 +31,7 @@ DOCS = {  # file -> tasks allowed to change it ("Files this plan changes outside
     "docs/specs/adr/README.md": {"T-1"},
     "docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md": {"T-1"},  # amendment 1
     "docs/specs/adr/ADR-0015-phase4-plan-amendment-2.md": {"T-1"},  # amendment 2
+    "docs/specs/adr/ADR-0016-phase4-plan-amendment-3.md": {"T-1"},  # amendment 3
     "docs/development_roadmap.md": {"T-18"},
     "docs/specs/csflite-spec-brief.md": {"T-85"},
     "docs/GETTING_STARTED.md": {"T-86"},
@@ -915,7 +916,7 @@ if task == "T-83":
     ok()
 
 if task == "T-84":
-    r = run("git", "grep", "--untracked", "-n", "-E", r"governance_check|path_config|get_paths", "--",
+    r = run("git", "grep", "--untracked", "-n", "-E", r"governance_check\b|path_config|get_paths", "--",
             "*.py", "*.toml", "*.yml", "*.yaml", "*.json", "*.cfg", "*.ini", "Dockerfile", ":!harness")
     if r.stdout.strip():
         fail("code, test or config still names the CLI:\n" + r.stdout[:1000])

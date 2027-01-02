@@ -74,6 +74,12 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 - T-60's check can now pass. The test helper refused a folder, and T-60 asks it to run `tests/web`. The helper now accepts a folder.
 - ADR-0015 joins the list of files this plan changes outside code.
 
+**Amendment 3 (architect, 2027-01-02, ADR-0016).** A one-time amendment, made by hand. It changes one check and removes one test. Every task status carries over unchanged.
+
+- T-84's check can now pass. Its name search matched `governance_checklist` in `tools/assess_helpers.py`, which must not change. It now searches for the whole word `governance_check`.
+- `test_published_examples_match_recording` is removed from `tests/test_golden_pipeline.py`. It only checked the example copies in `input/` and `output/`, which T-81 deletes.
+- ADR-0016 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
@@ -107,6 +113,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-90 ch
 | `docs/specs/adr/ADR-0013-phase4-build-decisions.md` | T-1 |
 | `docs/specs/adr/README.md` | T-1 |
 | `docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md` | T-1 (amendment 1) |
+| `docs/specs/adr/ADR-0016-phase4-plan-amendment-3.md` | T-1 (amendment 3) |
 | `docs/development_roadmap.md` | T-18 |
 | `docs/specs/csflite-spec-brief.md` | T-85 |
 | `docs/GETTING_STARTED.md` | T-86 |

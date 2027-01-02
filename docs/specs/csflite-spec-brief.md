@@ -1,6 +1,6 @@
 # LeanSecurity — CSFLite
 ## Project Specification Brief v2.0
-**Status:** Phase 3 complete. The Phase 4 web application is built and replaces the CLI. Release approval is pending  
+**Status:** Phase 3 complete. Phase 4 complete. The web application replaces the CLI  
 **Last updated:** January 2027
 
 ---
@@ -308,13 +308,13 @@ CSFLite is its own proof-of-concept. There is no external organization for the f
 | 1 | Framework Foundation — 25 subcategories, assessment philosophy, reference docs | Complete |
 | 2 | Reference Data & Mappings — CSF lookup (heatmap lookup later merged into it) | Complete |
 | 3 | Governance Assessment Pipeline — questionnaire → scored output → heatmap | Complete |
-| 4 | Web Interface — web questionnaire and report, replaces the CLI | Built, release approval pending |
+| 4 | Web Interface — web questionnaire and report, replaces the CLI | Complete |
 | 5 | Release Hardening — supplement tracks, CI fixes, documentation audit, v0.1.0 tag | Not started |
 | 6 | Community & Iteration — external contributions, expanded mappings | Not started |
 
 ### Current Status
 
-The web application runs end to end: questionnaire, evidence uploads, CSV import, results and CSV exports. The CLI is deleted. Release approval for Phase 4 is pending.
+The web application runs end to end: questionnaire, evidence uploads, CSV import, results and CSV exports. The CLI is deleted. Phase 4 is complete.
 
 ---
 

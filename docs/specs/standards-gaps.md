@@ -3,7 +3,7 @@ doc: standards-gaps
 mode: build
 system: CSFLite
 version: 0.2
-date: 2026-12-30
+date: 2027-01-02
 source: docs/specs/architecture.md v0.1, docs/specs/schema.md v0.2
 stack_ref: docs/specs/architecture.md §3
 ---
@@ -70,7 +70,7 @@ Same scope as `standards.md`: Phase 4, tenancy excluded. Section numbers in "Aff
 
 | ID | Type | Gap | Sources | What `standards.md` does now | Owner | Affects |
 |---|---|---|---|---|---|---|
-| G-17 | SILENT | No behavior is stated for an unreachable database, failing or slow object storage (Phase 7, ADR-0011), or an unhandled exception. No error page rule | — | F-2, F-4 UNSPECIFIED. F-3 n/a until Phase 7 (ADR-0011) | Architect | F-2, F-3, F-4 |
+| G-17 | SILENT | No behavior is stated for an unreachable database, failing or slow object storage (Phase 7, ADR-0011), or an unhandled exception. No error page rule | — | RESOLVED 2027-01-02. The architect decided: one plain page, status 500, for an unhandled exception and an unreachable database. No stack trace and no other detail. F-2 and F-4 are now specified. F-3 stays n/a until Phase 7 (ADR-0011) | Architect | F-2, F-3, F-4 |
 | G-18 | SILENT | Bad reference data at boot. `csf_lookup.csv` is checked by the test suite only. No source says what the app does if the file is missing or invalid at boot | arch TB-7. design §8 | RESOLVED 2026-12-28. The architect decided: the app refuses to start. The error names the path it tried and the setting `CSFLITE_CSF_LOOKUP`, so the operator can point it to another file. F-9 is now specified | Architect | F-9, INV-10 |
 | G-19 | SILENT | Results with missing rows. The scoring guard catches blank responses, not missing rows. No source says what the results view does with fewer than 25 rows | design §14. schema M-3 | RESOLVED 2026-12-30. The architect decided: Next on the last section saves it, writes no Result and opens the Results screen. With no Result, the screen says the assessment is not finished and links to the first section with a blank (INV-33). The scoring call refuses fewer than 25 answers. A blank is never counted as No. F-11 is now specified | Architect | INV-7, F-11 |
 
@@ -134,6 +134,7 @@ These are recorded in the sources already. They are listed here only for the sta
 | Gaps resolved by the architect 2026-12-29 | 4 (G-1, G-3, G-12, G-22) |
 | Gaps resolved by the architect 2026-12-30 | 1 (G-19) |
 | Gaps resolved by the architect 2026-12-31 | 2 (G-2, G-11) |
+| Gaps resolved by the architect 2027-01-02 | 1 (G-17) |
 
 ---
 
@@ -155,3 +156,4 @@ These are recorded in the sources already. They are listed here only for the sta
 | 2026-12-30 | Step 8 records updated outside the step's tasks (CHK-0020 F-2, F-4). `standards.md` install status for every row touched by step 8, the header, and the F-11 rule that an export with no Result returns 404. This override covers step 8 only | Standards §7 says install status is updated at the end of each step. No step 8 task covers those edits | Architect |
 | 2026-12-31 | Step 9 records and fixes made outside the step's tasks (CHK-0021 F-1 to F-5). `standards.md` install status and mechanisms for every row touched by step 9, the INV-37 amendment, F-8, and `schema.md` M-4 and banner. `EvidenceForm` and `tests/web/test_evidence_review_fixes.py` were added after T-62 to T-70 were done. No plan task or check names them. The tests were written first and failed before the form existed. This override covers step 9 only | Standards §7 says install status is updated at the end of each step. No step 9 task covers those edits, and fixes from a review come after the tasks are done | Architect |
 | 2026-12-31 | Step 10 records updated outside the step's tasks (CHK-0022 F-1, F-2). `standards.md` install status and mechanisms for every row touched by step 10, the `schema.md` label row, and the import file rules in design §14. This override covers step 10 only | Standards §7 says install status is updated at the end of each step. No step 10 task covers those edits | Architect |
+| 2027-01-02 | CHK-0023 fixes, records only (F-1 to F-4): the partly installed count and INV-17, the accepted log risk in `standards.md` §4, the error detail row, and the CI row in `architecture.md` §3. The plan's file list gives step 11 no `architecture.md` edit. This override covers step 11 only | Fixes from a step review come after the step's tasks are done | Architect |

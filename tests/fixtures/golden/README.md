@@ -27,14 +27,8 @@ reweighting "requires only changing this file", and this is what makes that chan
 Only when the behaviour change is deliberate. Re-record and commit the new files in the same commit
 as the change that caused it, so review sees both together.
 
-The examples in `input/examples/` and `output/examples/` are byte-identical copies of these files.
-`test_published_examples_match_recording` fails until you copy the new recordings over them.
-
-```
-poetry run python tools/governance_check.py \
-  --governance_checklist tests/fixtures/golden/governance_checklist.csv \
-  --governance_assessment_csv tests/fixtures/golden/governance_assessment.csv \
-  --governance_heatmap tests/fixtures/golden/governance_heatmap.csv
-```
+The CLI that made these files was removed in Phase 4 step 12. To re-record, use the scoring code
+the way `tests/test_golden_pipeline.py` does. Read `governance_checklist.csv` and score it with
+`tools/assess_helpers.py`. Write both outputs with `write_to_csv()` from `tools/global_helpers.py`.
 
 Never loosen the comparison to make a failure go away.

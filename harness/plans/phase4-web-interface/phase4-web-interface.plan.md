@@ -74,6 +74,12 @@ Decisions 1 to 22 were taken by the architect on 2026-12-05. Decisions 23 and 24
 - T-60's check can now pass. The test helper refused a folder, and T-60 asks it to run `tests/web`. The helper now accepts a folder.
 - ADR-0015 joins the list of files this plan changes outside code.
 
+**Amendment 3 (architect, 2027-01-02, ADR-0016).** A one-time amendment, made by hand. It changes one check and removes one test. Every task status carries over unchanged.
+
+- T-84's check can now pass. Its name search matched `governance_checklist` in `tools/assess_helpers.py`, which must not change. It now searches for the whole word `governance_check`.
+- `test_published_examples_match_recording` is removed from `tests/test_golden_pipeline.py`. It only checked the example copies in `input/` and `output/`, which T-81 deletes.
+- ADR-0016 joins the list of files this plan changes outside code.
+
 ## The mock pieces
 
 `csflite/assessments/mock.py` holds four named pieces. Each feature step deletes one. The task's check proves that piece is gone and the later ones remain.
@@ -107,6 +113,7 @@ Only these files in `docs/`, plus the two root files listed, may change. T-90 ch
 | `docs/specs/adr/ADR-0013-phase4-build-decisions.md` | T-1 |
 | `docs/specs/adr/README.md` | T-1 |
 | `docs/specs/adr/ADR-0014-phase4-plan-amendment-1.md` | T-1 (amendment 1) |
+| `docs/specs/adr/ADR-0016-phase4-plan-amendment-3.md` | T-1 (amendment 3) |
 | `docs/development_roadmap.md` | T-18 |
 | `docs/specs/csflite-spec-brief.md` | T-85 |
 | `docs/GETTING_STARTED.md` | T-86 |
@@ -321,10 +328,10 @@ Container tasks call `tests/container/smoke.py <step>`. It starts the container 
 | T-78 | 11 | Plain error page with no details, per G-17 | `test_errors.py` passes (F-4) | T-77 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-78` | 3 | done |
 | T-79 | 11 | Code-rule checks in CI, in `tests/ci/check_rules.py` plus Ruff: Ruff bans `boto3` (CO-17) and CLI imports from `tools/` (CO-19); no missing migrations (CO-14); no `package.json` (CO-16); no task-queue packages (CO-18); `CSFLITE_` prefix (CO-8); no compliance claims in exports or reports (INV-29). Record the new Ruff rules in CO-11 and in the `AGENTS.md` Commands section | `check_rules.py all` and Ruff pass. CI runs both. CO-11 and `AGENTS.md` name the new Ruff rules | T-78 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-79` | 5 | done |
 | T-80 | 11 | End-to-end run in a fresh hardened container: every section, evidence, results, exports diffed against golden, then public mode with login and logout | `smoke.py e2e` exits 0 (SC-1, SC-3) | T-79 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-80` | 5 | done |
-| T-81 | 12 | Delete `tools/governance_check.py`, `tests/test_governance_check.py`, `config/path_config.json`, `input/` and `output/` | The three parity tests pass first. The files are gone | T-59, T-68, T-74, T-80 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-81` | 3 | todo |
-| T-82 | 12 | Delete `get_paths()`, its `__all__` entry and its two tests | The full test suite passes | T-81 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-82` | 3 | todo |
-| T-83 | 12 | Remove the Ruff ban on CLI imports (CO-19) | Ruff passes. The ban is gone | T-82 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-83` | 3 | todo |
-| T-84 | 12 | Sweep: no code, test or config file names the CLI, `path_config` or `get_paths()`. `assess_helpers.py` matches the baseline | A name search and the baseline diff (CO-4) | T-83 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-84` | 3 | todo |
+| T-81 | 12 | Delete `tools/governance_check.py`, `tests/test_governance_check.py`, `config/path_config.json`, `input/` and `output/` | The three parity tests pass first. The files are gone | T-59, T-68, T-74, T-80 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-81` | 3 | done |
+| T-82 | 12 | Delete `get_paths()`, its `__all__` entry and its two tests | The full test suite passes | T-81 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-82` | 3 | done |
+| T-83 | 12 | Remove the Ruff ban on CLI imports (CO-19) | Ruff passes. The ban is gone | T-82 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-83` | 3 | done |
+| T-84 | 12 | Sweep: no code, test or config file names the CLI, `path_config` or `get_paths()`. `assess_helpers.py` matches the baseline | A name search and the baseline diff (CO-4) | T-83 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-84` | 3 | done |
 | T-85 | 13 | Spec brief: rewrite §2, the §3 path configuration section, §4, §5 with its boundary rules, §6 and §7 for the web app. Closes G-5 | The check confirms the sections no longer describe the CLI | T-84 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-85` | 3 | todo |
 | T-86 | 13 | Rewrite `docs/GETTING_STARTED.md`: `.env`, `docker compose up`, migrate, first assessment, public mode behind a TLS proxy | The check confirms the sections and that the guide uses the same commands as `smoke.py` | T-85 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-86` | 3 | todo |
 | T-87 | 13 | Update `README.md` and `docs/CONTRIBUTING.md` for the web app | The check confirms neither tells anyone to run the CLI | T-86 | `bash harness/plans/phase4-web-interface/phase4-web-interface.check.sh T-87` | 3 | todo |

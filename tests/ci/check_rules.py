@@ -3,8 +3,8 @@
 Usage: python tests/ci/check_rules.py all
        python tests/ci/check_rules.py <name> [<name> ...]
 
-Each check returns a list of problems. Any problem means exit code 1. Ruff holds the two import bans,
-CO-17 and CO-19 (`pyproject.toml`).
+Each check returns a list of problems. Any problem means exit code 1. Ruff holds the import ban, CO-17
+(`pyproject.toml`).
 """
 
 import ast

@@ -22,3 +22,4 @@ found. A finding settled by a decision links to the ADR.
 | [0013](ADR-0013-phase4-build-decisions.md) | Phase 4 build decisions: layout, web tests, logout, report helpers |
 | [0014](ADR-0014-phase4-plan-amendment-1.md) | Phase 4 plan amendment 1: T-5 Django version and T-18 check fix |
 | [0015](ADR-0015-phase4-plan-amendment-2.md) | Phase 4 plan amendment 2: T-60 check accepts a test folder |
+| [0016](ADR-0016-phase4-plan-amendment-3.md) | Phase 4 plan amendment 3: T-84 name search and the examples test |

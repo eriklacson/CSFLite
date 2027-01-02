@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 from pathlib import Path
@@ -7,18 +6,6 @@ import pytest
 
 # ensure project root is on the import path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-
-# test get_paths function
-def test_get_paths():
-    from tools.global_helpers import get_paths
-
-    config_path = Path(__file__).resolve().parent.parent / "config" / "path_config.json"
-
-    with open(config_path, encoding="utf-8") as config_file:
-        expected_paths = json.load(config_file)
-
-    assert get_paths() == expected_paths
 
 
 def test_get_csf_lookup(tmp_path: Path):
@@ -219,9 +206,9 @@ def test_generate_governance_heatmap_gap_score_matches_assessment():
 def test_generate_governance_assessement_preserves_input_order():
     """generate_governance_assessement() does not sort — row order is the caller's responsibility.
 
-    The CLI gets its order from get_governance_checklist_results(), which sorts descending by
-    csf_subcategory_id before scoring (see test_get_governance_checklist_results). Any future
-    caller that builds the checklist list a different way — a database query, for instance —
+    get_governance_checklist_results() sorts descending by csf_subcategory_id before scoring
+    (see test_get_governance_checklist_results). A caller that builds the checklist list a
+    different way — a database query, for instance —
     must apply the same ordering itself, or its output will not match the golden fixtures.
     """
     from tools.assess_helpers import generate_governance_assessement

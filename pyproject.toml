@@ -51,11 +51,10 @@ select = ["E", "F", "B", "I", "S", "PT", "TID251"]
 ignore = ["E501"]
 
 # Allow asserts in tests
-per-file-ignores = { "tests/**.py" = ["S101"], "harness/loop/tests/**.py" = ["S101", "S603", "S607"], "tests/test_governance_check.py" = ["S101", "TID251"] }
+per-file-ignores = { "tests/**.py" = ["S101"], "harness/loop/tests/**.py" = ["S101", "S603", "S607"] }
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "boto3" = { msg = "No cloud SDK in application code (CO-17)" }
-"tools.governance_check" = { msg = "Nothing imports from the CLI while it is being retired (CO-19)" }
 
 [tool.bandit]
 skips = ["B101"]    # assert-used outside tests

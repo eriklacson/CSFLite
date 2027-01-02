@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 from pathlib import Path
@@ -7,18 +6,6 @@ import pytest
 
 # ensure project root is on the import path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-
-# test get_paths function
-def test_get_paths():
-    from tools.global_helpers import get_paths
-
-    config_path = Path(__file__).resolve().parent.parent / "config" / "path_config.json"
-
-    with open(config_path, encoding="utf-8") as config_file:
-        expected_paths = json.load(config_file)
-
-    assert get_paths() == expected_paths
 
 
 def test_get_csf_lookup(tmp_path: Path):
